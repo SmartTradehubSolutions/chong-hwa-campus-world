@@ -12,8 +12,11 @@ import {createWalk,type WalkState} from './walk-controller';
 import {addBuildingSigns} from './signage';
 import {batchMeshes} from './batch-meshes';
 import {disposePondWater,setPondWaterConditions} from './pond-water';
+import {basketballCourt,campusBoundary,campusCenter,campusExtent,courtOutlines,frontGates,rearField,treesAlongCampus,volleyballCourt} from './campus-layout.mjs';
+import {campusShape,campusSurface,frontageGeometry} from './campus-surfaces';
+import {buildObstacles,isFree} from './walk-math.mjs';
 
-type Options={onSelect:(id:string)=>void;onReady:()=>void;onError:(message:string)=>void;onWalkState:(state:WalkState)=>void;onWalkInteract:(id:string)=>void};
+type Options={initialMode?:ViewMode;onSelect:(id:string)=>void;onReady:()=>void;onError:(message:string)=>void;onWalkState:(state:WalkState)=>void;onWalkInteract:(id:string)=>void};
 type Anchor={root:T.Group;x:number;z:number;yaw:number};
 const walkSky='#dbeaf0';
 export function createCampus(host:HTMLDivElement,options:Options){
@@ -33,44 +36,86 @@ export function createCampus(host:HTMLDivElement,options:Options){
  const sun=new T.DirectionalLight('#fff2dc',2.55);sun.position.set(-125,210,125);sun.castShadow=true;sun.shadow.mapSize.setScalar(compact?1024:2048);Object.assign(sun.shadow.camera,{left:-160,right:160,top:160,bottom:-160,near:10,far:500});sun.shadow.bias=-.00045;sun.shadow.normalBias=.12;sun.shadow.radius=2;scene.add(sun);
  const fill=new T.DirectionalLight('#c8dfeb',.42);fill.position.set(100,45,-80);scene.add(fill);
  const globe=createWorldTerrain();scene.add(globe);
- const worldLayout=createWorldLayout(places),worldContext=createWorldContext(worldLayout,places);scene.add(worldContext.group);
+ const miniatureScale=(p:{w:number;d:number})=>Math.min(.9,72/Math.max(p.w,p.d));
+ const worldLayout=createWorldLayout(places);
+ const worldContext=createWorldContext(worldLayout,places.map(p=>({...p,w:p.w*miniatureScale(p),d:p.d*miniatureScale(p)})));
+ scene.add(worldContext.group);
  const walk=createWalk(scene,renderer.domElement,{onState:options.onWalkState,onInteract:options.onWalkInteract});
  const signTextures:T.Texture[]=[];const schoolCrest=new T.TextureLoader().load('/branding/chkl-official-crest.png');schoolCrest.colorSpace=T.SRGBColorSpace;
  const anchors:Anchor[]=[]; const pickables:T.Object3D[]=[];
  const campusMaterials:T.MeshStandardMaterial[]=[];
  const add=(root:T.Group,x:number,z:number,yaw=0)=>{anchors.push({root,x,z,yaw});scene.add(root);return root;};
  const morphSurfaces:{mesh:T.Mesh;original:Float32Array}[]=[];
- function surface(w:number,d:number,x:number,z:number,color:string,raise=.04,tint?:string){
-  const geom=new T.PlaneGeometry(w,d,Math.max(1,Math.ceil(w/3)),Math.max(1,Math.ceil(d/3)));geom.rotateX(-Math.PI/2);geom.translate(x,raise,z);metricUV(geom);
-  const groundMaterial=material(color).clone();groundMaterial.transparent=true;campusMaterials.push(groundMaterial);
-  if(tint)groundMaterial.color.set(tint);
-  const mesh=new T.Mesh(geom,groundMaterial);mesh.receiveShadow=true;scene.add(mesh);morphSurfaces.push({mesh,original:new Float32Array(geom.attributes.position.array as Float32Array)});return mesh;
+ function surface(geometry:T.BufferGeometry,color:string,tint?:string){
+  metricUV(geometry);
+  const ground=material(color).clone();
+  ground.transparent=true;
+  if(tint)ground.color.set(tint);
+  campusMaterials.push(ground);
+  const mesh=new T.Mesh(geometry,ground);
+  mesh.receiveShadow=true;
+  scene.add(mesh);
+  morphSurfaces.push({mesh,original:new Float32Array(geometry.attributes.position.array as Float32Array)});
+  return mesh;
  }
  const foundation=new T.Group();
- box(foundation,0,-1.83,0,198,3.6,180,'#677765').castShadow=false;
- box(foundation,0,-.26,0,198.4,.5,180.4,'#899775').castShadow=false;
+ const cut=new T.ExtrudeGeometry(campusShape(campusBoundary),{depth:3.1,bevelEnabled:false});
+ cut.rotateX(-Math.PI/2).translate(0,-3.14,0);
+ metricUV(cut);
+ const edge=new T.Mesh(cut,material('#7a826d'));
+ foundation.add(edge);
  add(foundation,0,0);
- surface(198,180,0,0,'#bac7a8',.01,'#9abd8d');
- surface(174,150,0,0,'#d8d4bf',.07,'#e1ded2');
- surface(188,9,0,79,'#8f9c96',.12,'#c3cdc7');surface(9,157,-87,-3,'#8f9c96',.12,'#c3cdc7');surface(9,149,88,0,'#8f9c96',.12,'#c3cdc7');surface(181,7,0,-79,'#8f9c96',.12,'#c3cdc7');
- surface(154,3,0,70,'#f0e8d6',.15,'#f3ead9');surface(4,125,-77,2,'#eee5d0',.15,'#f3ead9');surface(126,4,-8,-34,'#eee5d0',.15,'#f3ead9');
- for(let x=-85;x<=83;x+=10)surface(4,.32,x,79,'#e8e9d9',.18);
- for(let z=-70;z<=65;z+=10){surface(.32,4,-87,z,'#e8e9d9',.18);surface(.32,4,88,z,'#e8e9d9',.18);}
- surface(42,53,3,18,'#dedac9',.16,'#f5e4cb');
- surface(26,36,-58,22,'#e7e0c9',.15,'#e4dfd0');
- // Planting stays flush with the ground and clear of the entrance and court.
- for(const [width,depth,x,z] of [[5,15,-18,7],[5,16,-18,28],[5,13,24,27],[21,4,62,64],[13,4,-61,65]]){
-  surface(width+.6,depth+.6,x,z,'#a6ad94',.185);
-  surface(width,depth,x,z,'#bac7a8',.195,'#88b27c');
+ surface(campusSurface(campusBoundary,.04),'#d8d4bf','#e7dfcb');
+ surface(campusSurface(rearField,.01),'#bac7a8','#8da970');
+ surface(frontageGeometry(.11,8.6),'#8f9c96','#9cac9f');
+ surface(frontageGeometry(.099,11),'#eee5d0','#ddded1');
+
+ const mainGate=frontGates.A;
+ const gatePaving=new T.PlaneGeometry(18,13,6,4).rotateX(-Math.PI/2).translate(mainGate.x,.16,mainGate.z+3.5);
+ surface(gatePaving,'#ad7968','#bd9081');
+
+ for(const [id,gate] of Object.entries(frontGates)){
+  if(id==='A')continue;
+  const structure=new T.Group();
+  for(const x of [-3.15,3.15]){
+   box(structure,x,1.05,0,.65,2.1,.75,'#a46c54');
+   box(structure,x,2.13,0,.86,.14,.94,'#dedfd8');
+  }
+  const step=box(structure,0,.12,0,6.8,.16,2.5,'#c8c9ba');
+  step.castShadow=false;
+  add(structure,gate.x,gate.z);
  }
- add(court(),-58,24);
- for(let i=0;i<7;i++)surface(1,6,32+i*1.7,78,'#f3ead8',.22);
- const plaza=new T.Group();
- for(let i=0;i<3;i++)box(plaza,0,.2+i*.24,0,18-i*1.5,.3,10-i*1.2,'#cfc2a8');
- add(plaza,6,32);
+
+ surface(campusSurface(courtOutlines.volleyball,.17),'#719c8f','#6c9b8e');
+ const volley=new T.Group();
+ for(const x of [-4.5,4.5])box(volley,x,.196,0,.08,.025,18,'#f5e9d5');
+ for(const z of [-9,-3,3,9])box(volley,0,.198,z,9,.024,.08,'#f5e9d5');
+ for(const x of [-5.2,5.2])box(volley,x,1.32,0,.095,2.54,.095,'#3d6174');
+ const net=new T.Mesh(new T.PlaneGeometry(10.4,.94,20,3),new T.MeshBasicMaterial({color:'#53685e',wireframe:true,side:T.DoubleSide}));
+ net.position.y=2.05;
+ volley.add(net);
+ box(volley,0,2.53,0,10.4,.06,.075,'#ecece6');
+ add(volley,volleyballCourt.x,volleyballCourt.z,volleyballCourt.yaw);
+
+ // The real basketball court is on Level 2. A ground-level stop opens the mini-game.
+ surface(campusSurface(courtOutlines.dataran,basketballCourt.y+.06),'#559ebc');
+ const square=new T.Group();
+ const gameCourt=court();
+ gameCourt.position.y=basketballCourt.y;
+ square.add(gameCourt);
+ for(const x of [-7.9,7.9])for(const z of [-13.5,0,13.5]){
+  box(square,x,basketballCourt.y/2,z,.45,basketballCourt.y,.45,'#e1e3df');
+ }
+ for(const x of [-8.7,8.7]){
+  box(square,x,basketballCourt.y+1.18,0,.07,.07,29,'#798378');
+  for(const z of [-14.5,-10,-5,0,5,10,14.5])box(square,x,basketballCourt.y+.63,z,.07,1.1,.07,'#798378');
+ }
+ add(square,basketballCourt.x,basketballCourt.z,basketballCourt.yaw);
+
  let pondWater:T.Mesh|undefined;
  for(const p of places){
   const root=add(building(p),p.x,p.z);
+  root.userData.miniatureScale=miniatureScale(p);
   batchMeshes(root);
   pickables.push(root);
   signTextures.push(...addBuildingSigns(root,p,schoolCrest));
@@ -80,12 +125,11 @@ export function createCampus(host:HTMLDivElement,options:Options){
   }
  }
  const pondWaterPosition=new T.Vector3();
- // Trees follow the same ground mapping as the buildings.
- const treeCoords:[number,number][]=[];
- for(let x=-79;x<86;x+=10){treeCoords.push([x,87],[x,-87]);}
- for(let z=-68;z<=58;z+=12){treeCoords.push([-94,z],[96,z]);}
- treeCoords.push([-69,-20],[-69,-8],[-17,2],[-17,12],[-17,23],[-16,36],[23,8],[24,27],[18,33],[-50,47],[-49,-38],[-73,-52],[67,54],[69,63],[50,63],[-4,37],[-65,65]);
- treeCoords.forEach(([x,z],i)=>add(tree(i),x,z));
+ // Omit trees whose sample would be inside a mapped wall, path or real playing surface.
+ const blockers=buildObstacles(places);
+ treesAlongCampus.forEach(([x,z],i)=>{
+  if(isFree({x,z},blockers,1.2))add(tree(i),x,z);
+ });
  const campusClones=new Map<T.Material,T.MeshStandardMaterial>();
  for(const a of anchors)if(!a.root.userData.placeId)a.root.traverse(o=>{if(o instanceof T.Mesh){const original=o.material as T.MeshStandardMaterial;if(!campusClones.has(original)){const clone=original.clone();clone.transparent=true;campusClones.set(original,clone);campusMaterials.push(clone);}o.material=campusClones.get(original)!;}});
  const labels=document.createElement('div');labels.className='map-label-layer';host.appendChild(labels);
@@ -93,7 +137,7 @@ export function createCampus(host:HTMLDivElement,options:Options){
  const highlight=new T.Mesh(new T.RingGeometry(1,1.06,64),new T.MeshBasicMaterial({color:'#a44938',side:T.DoubleSide,transparent:true,opacity:.9,depthTest:false}));
  highlight.rotation.x=-Math.PI/2;highlight.visible=false;highlight.renderOrder=2;scene.add(highlight);
  let overlayPaused=false;
- let curve=1,mode:ViewMode='world',selected:string|null=null,showLabels=true,disposed=false,raf=0,last=0,auto=false;
+ let mode:ViewMode=options.initialMode??'campus',curve=mode==='world'?1:0,selected:string|null=null,showLabels=true,disposed=false,raf=0,last=0,auto=false;
  let transition:null|{start:number;from:number;to:number;fromPos:T.Vector3;toPos:T.Vector3;fromTarget:T.Vector3;toTarget:T.Vector3;fromZoom:number;toZoom:number}=null;
  let focusTransition:null|{start:number;from:T.Vector3;rotation:T.Quaternion;target:T.Vector3;fromTarget:T.Vector3;distance:number}=null;
  let pendingFocus:string|null=null;
@@ -108,7 +152,7 @@ export function createCampus(host:HTMLDivElement,options:Options){
   campusMaterials.forEach(m=>{m.opacity=campusOpacity;m.depthWrite=campusOpacity>.9;});
   for(const a of anchors){
    const worldAnchor=worldLayout.get(a.root.userData.placeId);
-   if(worldAnchor){resolvePose(worldAnchor,curve,pose);a.root.position.copy(pose.position);a.root.quaternion.copy(pose.rotation);}
+   if(worldAnchor){resolvePose(worldAnchor,curve,pose);a.root.position.copy(pose.position);a.root.quaternion.copy(pose.rotation);a.root.scale.setScalar(T.MathUtils.lerp(1,a.root.userData.miniatureScale,curve));}
    else{a.root.visible=campusOpacity>.005;const p=mapPoint(a.x,a.z,curve),n=surfaceNormal(a.x,a.z,curve);a.root.position.set(p.x,p.y,p.z);normal.set(n.x,n.y,n.z);q.setFromUnitVectors(up,normal);yawQ.setFromAxisAngle(up,a.yaw);a.root.quaternion.copy(q).multiply(yawQ);}
   }
   for(const {mesh,original}of morphSurfaces){mesh.visible=campusOpacity>.005;const geom=mesh.geometry,attr=geom.attributes.position;
@@ -123,18 +167,31 @@ export function createCampus(host:HTMLDivElement,options:Options){
   const p=places.find(p=>p.id===selected);if(!p){highlight.visible=false;return;}
   resolvePose(worldLayout.get(p.id)!,curve,pose);highlight.position.copy(pose.position).addScaledVector(pose.normal,.5);normal.copy(pose.normal);q.setFromUnitVectors(new T.Vector3(0,0,1),normal);highlight.quaternion.copy(q);highlight.scale.set(Math.max(p.w,p.d)*.65,Math.max(p.w,p.d)*.65,1);highlight.visible=true;
  }
- function targetFor(m:ViewMode){return new T.Vector3(0,m==='world'?-WORLD_RADIUS:0,0);}
+ function targetFor(m:ViewMode){return m==='world'?new T.Vector3(0,-WORLD_RADIUS,0):new T.Vector3(campusCenter.x,0,campusCenter.z);}
  function positionFor(m:ViewMode,target:T.Vector3){return m==='plan'?target.clone().add(new T.Vector3(0,330,3.301)):target.clone().add(m==='world'?new T.Vector3(100,305,185):new T.Vector3(140,190,238));}
  function resize(){
   const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
   const aspect=w/h,portrait=w<=700&&aspect<.8;
-  const extent=233+92*curve,minWidth=portrait?271+44*curve:245+60*curve;
+  const plan=mode==='plan',framedPlan=plan&&!portrait&&h>500;
+  // Keep the whole plan between the tabs and the landmark strip.
+  const planDepth=campusExtent.maxZ-campusExtent.minZ;
+  const planExtent=framedPlan?Math.max(320,planDepth*h/Math.max(250,h-271)):320;
+  const extent=(plan?planExtent:278)+55*curve,minWidth=portrait?328-13*curve:306-curve;
   const view=Math.max(extent,minWidth/aspect);
   camera.left=-view*aspect/2;camera.right=view*aspect/2;camera.top=view/2;camera.bottom=-view/2;
-  camera.setViewOffset(w,h,w>900?-Math.min(w*.06,95):0,portrait?-Math.min(h*.045,38):0,w,h);camera.updateProjectionMatrix();walk.camera.aspect=aspect;walk.camera.updateProjectionMatrix();if(renderer.domElement.clientWidth!==w||renderer.domElement.clientHeight!==h)renderer.setSize(w,h);
+  const verticalOffset=portrait?-Math.min(h*.045,38):framedPlan?Math.min(h*.08,55):0;
+  camera.setViewOffset(w,h,w>900?-Math.min(w*.06,95):0,verticalOffset,w,h);camera.updateProjectionMatrix();walk.camera.aspect=aspect;walk.camera.updateProjectionMatrix();if(renderer.domElement.clientWidth!==w||renderer.domElement.clientHeight!==h)renderer.setSize(w,h);
  }
  const observer=new ResizeObserver(resize);observer.observe(host);
- camera.position.copy(positionFor('world',targetFor('world')));controls.target.copy(targetFor('world'));controls.update();morph(1);resize();
+ camera.position.copy(positionFor(mode,targetFor(mode)));controls.target.copy(targetFor(mode));
+ controls.enableRotate=mode!=='plan';
+ controls.update();morph(curve);resize();
+ if(mode==='walk'){
+  scene.background=new T.Color(walkSky);
+  scene.fog=new T.Fog(walkSky,55,210);
+  controls.enabled=false;
+  walk.setActive(true);
+ }
  function setMode(next:ViewMode){
   walk.setActive(false);mode=next;scene.background=next==='walk'?new T.Color(walkSky):null;scene.fog=next==='walk'?new T.Fog(walkSky,55,210):null;focusTransition=null;pendingFocus=null;controls.autoRotate=false;controls.enabled=false;auto=false;
   controls.maxPolarAngle=next==='world'?Math.PI-.01:Math.PI*.48;

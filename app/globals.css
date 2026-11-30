@@ -251,3 +251,11 @@
   .walk-interaction strong,.walk-interaction>span { font-size:12px; }
   .walk-interaction button>span>span { font-size:11px; }
 }
+
+.school-plan-link{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:3px;font-size:12px;color:var(--ink);white-space:nowrap}
+.school-plan-link:hover{background:#e6ecdf}
+.school-plan-link:hover,.map-footer-credit a:hover{text-decoration:underline}
+.map-footer-credit{display:flex;align-items:center;gap:12px}
+.map-footer-credit button{display:flex;align-items:center;gap:4px;background:none;padding:0;color:inherit;font:inherit}
+.map-footer-credit a{font-size:inherit}
+@media(max-width:700px){.map-footer-credit{gap:8px}.map-footer-credit a{font-size:8px}.school-plan-link{padding:7px 8px;font-size:10px}}

@@ -15,7 +15,7 @@ export const openDayMissions: ReadonlyArray<{
     placeId: 'A',
     title: 'Find the stage',
     destination: 'Kong Chen Hall',
-    clue: 'Where do performers face rows of chairs? Find the venue just east of the main gate.',
+    clue: 'Where do performers face rows of chairs? Find the venue beside Gate A.',
     image: '/thumbs/guangqiantang-1.jpg',
   },
   {
@@ -31,7 +31,7 @@ export const openDayMissions: ReadonlyArray<{
     placeId: 'B',
     title: 'Plan a lunch stop',
     destination: 'Canteen Block',
-    clue: 'Follow the east side of campus to the block where students stop for lunch.',
+    clue: 'Follow the side of Kong Chen Hall toward the Commerce Studies Block.',
     image: '/thumbs/meishifang-1.jpg',
   },
 ];

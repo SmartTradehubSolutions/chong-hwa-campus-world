@@ -11,8 +11,14 @@ test('school buildings cover all eight octants with separated footprints',()=>{
  for(const a of layout.values()){const n=a.normal;octants.add([n.x>0,n.y>0,n.z>0].join(','));for(const b of layout.values())if(a!==b)spacing=Math.min(spacing,a.world.distanceTo(b.world));}
  assert.equal(octants.size,8);assert.ok(spacing>75,`spacing ${spacing}`);assert.equal(layout.size,places.length);
 });
-test('every landmark returns to its exact campus position in flat views',()=>{
- for(const p of places){const pose=resolvePose(layout.get(p.id),0);near(pose.position.x,p.x);near(pose.position.y,0);near(pose.position.z,p.z);near(pose.normal.x,0);near(pose.normal.y,1);near(pose.normal.z,0);}
+test('every landmark returns to its mapped position and heading in campus views',()=>{
+ for(const place of places){
+  const pose=resolvePose(layout.get(place.id),0);
+  near(pose.position.x,place.x);near(pose.position.y,0);near(pose.position.z,place.z);
+  near(pose.normal.x,0);near(pose.normal.y,1);near(pose.normal.z,0);
+  const heading=new T.Vector3(1,0,0).applyQuaternion(pose.rotation);
+  near(heading.x,Math.cos(place.yaw));near(heading.y,0);near(heading.z,-Math.sin(place.yaw));
+ }
 });
 test('world anchors sit on the sphere and face radially out',()=>{
  for(const a of layout.values()){const pose=resolvePose(a,1);const radial=pose.position.clone().sub(new T.Vector3(0,-WORLD_RADIUS,0));near(radial.length(),WORLD_RADIUS);near(radial.normalize().dot(pose.normal),1);}

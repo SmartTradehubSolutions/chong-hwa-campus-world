@@ -12,6 +12,12 @@ School assets are credited here for traceability. These citations do not grant a
 
 The panoramas currently mapped to building visits retain their original school-source resolution; other preview JPEGs have been resized for web delivery. Files in `public/thumbs/` are derived from these photographs; `arena.jpg` derives from the arena photograph. They remain subject to the source material's rights.
 
+## Campus layout
+
+The 3D campus, flat plan and walking minimap share the campus boundary, block footprints, front gates and road derived from [OpenStreetMap contributors](https://www.openstreetmap.org/way/278136477) under the [Open Database License](https://www.openstreetmap.org/copyright). The projected source coordinates are in `lib/campus/campus-footprints.mjs`. The [2026 school plan](https://www.chonghwakl.edu.my/wp-content/uploads/2026/05/20251224-CampusMap.pdf) identifies the blocks, and the [orientation booklet](https://www.chonghwakl.edu.my/wp-content/uploads/2025/12/2026Orientation-Booklet.pdf) identifies the Level 2 basketball court, the outdoor volleyball court and the arena's rooftop track.
+
+The main entrance, Dataran Chong Hwa, courtyard stage and Bian Xing Hu photographs in the facilities directory informed the visible façades and courtyard details. Where sources give limited exterior views, heights, façade details, landscaping and paths are estimated. The four front gates have mapped positions. The school plan also marks two rear gates whose positions are less well documented.
+
 ## Authentic branding
 
 - `public/branding/chkl-official-crest.png`: [school site icon](https://www.chonghwakl.edu.my/wp-content/uploads/2020/08/chklheaderlogoicon.png), 120 × 120 pixels.
@@ -28,7 +34,7 @@ These supplied PNGs retain their original colors and proportions. The crest is u
 
 Student models interpret the referenced white shirts and shorts for boys and blue pinafores over white blouses for girls, with white socks and shoes. The characters are fictional and simplified. Teacher clothing is illustrative; it is not claimed to be an official teacher uniform.
 
-The model combines references from different dates, including 2020/2023 panoramas and the more recent campus map. Dimensions, relative placement, heights, some façade details and wayfinding signs are approximations. The globe intentionally rearranges buildings for exploration. This app is not an authoritative campus survey, emergency route map or statement of current facility condition.
+The model combines references from different dates, including 2020/2023 panoramas and the more recent campus map. The globe rearranges buildings for exploration. Use the school's current plan for official wayfinding.
 
 ## Experience inspiration
 

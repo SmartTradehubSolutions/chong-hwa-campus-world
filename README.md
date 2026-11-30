@@ -13,7 +13,7 @@ Walk around a playful 3D interpretation of **Chong Hwa Independent High School, 
 ## What you can do
 
 - **Explore textured architecture:** photographic brick, concrete, roof, bark, paving and road materials, finer window details, branching trees with individual leaves and natural daylight. These are representative materials on an illustrative reconstruction.
-- **Explore three map views:** rotate a world with landmarks spread around the globe, view the 3D campus, or flatten it into a plan.
+- **Explore three map views:** orbit the mapped 3D campus, switch to the flat plan with a link to the official school plan, or rotate a globe with landmarks spread around it.
 - **Play Open Day:** follow a three-stop quest through Kong Chen Hall, the library and the canteen. Earn a stamp for each solved challenge, get a hint when stuck, and resume on the same browser. Completing the route unlocks a bonus basketball round.
 - **Walk as a student:** choose a boy or girl character, pass uniformed student characters and occasional teachers, and explore in third person.
 - **Discover the school:** press **E** at an entrance to open its original school panorama. Look around and use the image picker to choose another photographed location in the same building. The sports arena displays an ordinary official photograph; buildings without a verified panorama show their information.
@@ -21,7 +21,7 @@ Walk around a playful 3D interpretation of **Chong Hwa Independent High School, 
 - **Play basketball:** aim, charge and release five shots, then try to beat your score.
 - **Find your way:** use the directory, labels, minimap and camera controls. Touch controls are available for walking.
 
-The campus buildings and characters are generated in code with Three.js. Students and teachers are fictional characters, not models of real people. The outdoor campus is an illustrative reconstruction. Building visits show the original school photographs: panoramas let you look around from their fixed camera positions, and the image picker moves between available viewpoints. There are no walkable indoor models. Panoramas represent the dates when the original photographs were taken.
+The campus buildings and characters are generated in code with Three.js. The outdoor map uses projected landmarks checked against the 2026 school plan. Visible façades draw from the school photographs, with estimated heights and details where coverage is limited. Student and teacher characters are fictional. Building visits open original school photographs with an image picker for available viewpoints.
 
 ## Run locally
 
@@ -104,6 +104,7 @@ Possible future activities include a rooftop track challenge, a library clue hun
 ## Credits and sources
 
 - **Chong Hwa Independent High School, Kuala Lumpur:** school identity, campus photographs, map and uniform references from the [official school website](https://www.chonghwakl.edu.my/) and [campus facilities directory](https://www.chonghwakl.edu.my/campusfacilities/).
+- **Campus footprint data:** [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the Open Database License.
 - **Experience inspiration:** [CLHS campus experience](https://clhs.manfye.com/) and [Jalan KL](https://jalankl.themasterofnone.xyz/). This credit is for inspiration and does not imply collaboration or affiliation.
 - **Open-source libraries and fonts:** see [third-party notices](THIRD_PARTY_NOTICES.md).
 

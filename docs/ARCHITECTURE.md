@@ -6,7 +6,7 @@ The application is a React interface around a client-side Three.js scene. Vinext
 
 `app/page.tsx` owns the selected place, view mode and overlay state. `components/campus-view.tsx` loads the scene and relays events between React and Three.js. `lib/campus/scene.ts` owns rendering, cameras, building picking, labels and transitions.
 
-`lib/campus/data.ts` is the landmark directory. `primitives.ts` builds recognizable but approximate geometry; `signage.ts` creates labels and applies supplied school branding. `batch-meshes.ts` batches compatible static meshes to reduce draw calls.
+`lib/campus/data.ts` is the landmark directory. `campus-footprints.mjs` stores projected map geometry, and `campus-layout.mjs` combines it with estimated building envelopes and visitor stops for the 3D campus, flat plan and walking minimap. `primitives.ts` builds approximate exterior geometry, `signage.ts` applies labels and school branding, and `batch-meshes.ts` batches compatible static meshes to reduce draw calls.
 
 `world-layout.mjs` distributes the landmarks around the sphere and computes their transition to campus positions. `world-context.ts` supplies surrounding trees, roads and buildings. Geometry and transform tests check finite coordinates, the final campus layout and safe orientation during the transition.
 
