@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type {CampusFootprint} from './campus-footprints.mjs';
-import {basketballCourt} from './campus-layout.mjs';
+import {basketballCourt,hallStreetFront,towerBalcony} from './campus-layout.mjs';
 import type {Place} from './data';
 import {createBianXingHu} from './pond';
 import {createMainEntrance} from './entrance';
@@ -199,17 +199,30 @@ function tower(g: T.Group, { w, d, h, floors = 14, outline }: Place) {
       }
     }
   }
-  // Tall brick entry with a projecting pale canopy and a clear ground-floor portico.
-  const arrivalX = w * .19;
-  const arrivalWidth = w * .33;
-  const canopyHeight = podiumFloor * 2.25;
-  box(g, arrivalX, podiumTop * .63, d * .33, arrivalWidth, podiumTop * .74, d * .19, brick);
-  box(g, arrivalX, 1.62, d * .354, arrivalWidth * .63, 3.21, .19, glazing);
-  box(g, arrivalX, canopyHeight, d * .397, arrivalWidth, .5, d * .22, concrete);
-  for (const side of [-1, 1]) {
-    box(g, arrivalX + side * arrivalWidth * .405, podiumTop * .13, d * .33, arrivalWidth * .19, podiumTop * .26, d * .19, brick);
-    box(g, arrivalX + side * arrivalWidth * .4, canopyHeight / 2, d * .49, .72, canopyHeight, .78, concrete);
+  const {x,faceZ,width,projection,height,pierWidth}=towerBalcony;
+  const balcony=new T.Group();
+  balcony.name='Chong Hwa tower entrance balcony';
+  balcony.position.set(x,0,faceZ);
+  g.add(balcony);
+  const corner=width/2-.55;
+  const edge=projection-.45;
+  solid(balcony,horizontalOutline([[-width/2,-.45],[width/2,-.45],[width/2,edge],[corner,projection],[-corner,projection],[-width/2,edge]]),.49,concrete,[-Math.PI/2,0,0],[0,height,0]);
+  box(balcony,0,height+.28,projection-.09,width-1.1,.19,.21,'#dedfd8');
+  galleryRail(balcony,0,height+.48,projection-.15,width-1.3);
+  for(const side of [-1,1]){
+    const pierX=side*(width/2-pierWidth);
+    box(balcony,pierX,height/2,edge-.45,pierWidth,height,.82,concrete);
+    box(balcony,pierX,height-.21,edge/2-.15,.34,.42,edge+.28,concrete);
+    const rail=new T.Group();
+    rail.rotation.y=Math.PI/2;
+    rail.position.set(side*(width/2-.16),0,edge/2);
+    galleryRail(rail,0,height+.48,0,edge-.1);
+    balcony.add(rail);
   }
+  box(balcony,0,3.38,.04,width*.72,6.76,.12,recess);
+  box(balcony,0,5.32,.12,width*.63,2.68,.08,glazing);
+  for(const mullion of [-.25,0,.25])box(balcony,width*mullion,5.32,.18,.08,2.68,.1,steel);
+  g.userData.streetCrest=new T.Vector3(stairX,h-3.8,faceZ+.105);
 }
 
 function quadrangle(g: T.Group, { w, d, h, floors = 4 }: Place) {
@@ -398,18 +411,125 @@ function hall(g: T.Group, { w, d, h }: Place) {
   for (const side of [-1, 1]) {
     box(g, 0, roofY + .16, side * (d / 2 - .12), w, .29, .24, steel);
     box(g, side * (w / 2 - .12), roofY + .16, 0, .24, .29, d, steel);
-    box(g, 0, h * .57, side * (wallZ + .065), w - 1.2, h * .20, .14, brick);
-    const ventCount = 12;
-    const spacing = (w - 2.9) / ventCount;
-    for (let vent = 0; vent < ventCount; vent++) {
-      const x = (vent + .5 - ventCount / 2) * spacing;
-      const ventY = h * .815;
-      box(g, x, ventY, side * (wallZ + .10), spacing * .53, h * .14, .20, recess);
-      for (const v of [-.042, 0, .042]) {
-        box(g, x, ventY + h * v, side * (wallZ + .22), spacing * .57, .12, .12, '#b1b8a5');
-      }
+  }
+  box(g, 0, h * .57, -wallZ - .065, w - 1.2, h * .20, .14, brick);
+  const ventCount = 12;
+  const ventSpacing = (w - 2.9) / ventCount;
+  for (let vent = 0; vent < ventCount; vent++) {
+    const x = (vent + .5 - ventCount / 2) * ventSpacing;
+    const y = h * .815;
+    box(g, x, y, -wallZ - .10, ventSpacing * .53, h * .14, .20, recess);
+    for (const v of [-.042, 0, .042]) {
+      box(g, x, y + h * v, -wallZ - .22, ventSpacing * .57, .12, .12, '#b1b8a5');
     }
   }
+
+  // The street photos show a brick name wall, a projecting tiled window, and fans above it.
+  const {signX,signWidth,brickFace,signDepth,seamX,seamZ,seamWidth}=hallStreetFront;
+  const signTop = h * .775;
+  box(g, signX, signTop / 2, brickFace - signDepth / 2, signWidth, signTop, signDepth, brick);
+  box(g, signX, signTop - .025, brickFace - signDepth / 2, signWidth + .14, .13, signDepth + .02, '#d1d5d0');
+  const seamClearance = h * .225;
+  const seamTop = h * .704;
+  const seamHeight = seamTop - seamClearance;
+  // The side return and overhead band recess this glazing into the frontage.
+  box(g, seamX-seamWidth/2+.32, (seamTop+.91)/2, seamZ-.63, .72, seamTop+.91, 2.1, brick);
+  box(g, seamX, seamTop+.45, seamZ-.58, seamWidth+.09, .89, 1.86, concrete);
+  box(g, seamX, seamClearance/2, seamZ-1.62, seamWidth-.68, seamClearance, .13, recess);
+  for(const x of [-.29,-.07,.15,.37])box(g,seamX+x*seamWidth,seamClearance*.49,seamZ-1.54,.06,seamClearance,.06,steel);
+  box(g, seamX, seamClearance + seamHeight / 2, seamZ, seamWidth, seamHeight, .32, glazing);
+  box(g, seamX, seamTop + .51, seamZ - .26, seamWidth, .96, .72, concrete);
+  for (const side of [-1, 1]) {
+    box(g, seamX + side * (seamWidth / 2 - .085), seamTop / 2, seamZ + .175, .17, seamTop, .23, steel);
+    box(g, seamX + side * seamWidth / 6, seamClearance + seamHeight / 2, seamZ + .185, .072, seamHeight, .10, steel);
+  }
+  for (let bar = 0; bar < 6; bar++) {
+    box(g, seamX, seamTop - .83 - bar * .105, seamZ + .182, seamWidth - .27, .04, .08, steel);
+  }
+  box(g, seamX, seamClearance + .065, seamZ + .17, seamWidth, .13, .23, steel);
+  const revealX = signX + signWidth * .14;
+  const revealY = h * .39;
+  const revealWidth = signWidth * .51;
+  const revealHeight = h * .326;
+  const revealDepth = 1.06;
+  const revealZ = brickFace + revealDepth / 2 - .08;
+  const tiled = '#d1d5d0';
+  box(g, revealX, revealY, brickFace + .04, revealWidth - .48, revealHeight - .43, .10, glazing);
+  for (const side of [-1, 1]) {
+    box(g, revealX + side * (revealWidth / 2 - .16), revealY, revealZ, .32, revealHeight, revealDepth, tiled);
+    box(g, revealX, revealY + side * (revealHeight / 2 - .18), revealZ, revealWidth, .36, revealDepth, tiled);
+    box(g, revealX + side * revealWidth * .14, revealY + .20, brickFace + .24, .22, revealHeight - 1.01, .51, tiled);
+  }
+  box(g, revealX, revealY - revealHeight * .30, brickFace + .27, revealWidth - .56, .49, .56, brick);
+  const fanShape = new T.CylinderGeometry(.33, .33, .06, 18);
+  fanShape.rotateX(Math.PI / 2);
+  metricUV(fanShape);
+  for (let unit = 0; unit < 5; unit++) {
+    const x = signX + (unit - 2) * signWidth * .175;
+    const y = signTop + .53;
+    box(g, x, y, wallZ + .34, 1.03, 1.02, .68, tiled);
+    const fan = new T.Mesh(fanShape, material(steel));
+    fan.position.set(x, y, wallZ + .70);
+    g.add(fan);
+    for (const angle of [0, Math.PI / 2]) {
+      const grille = box(g, x, y, wallZ + .745, .055, .63, .035, '#87908e');
+      grille.rotation.z = angle;
+    }
+  }
+
+  // Continue past the name wall through the strip windows and the two shallow red tile slopes.
+  const streetStart = signX + signWidth / 2;
+  const streetEnd = w / 2 - .46;
+  const streetWidth = streetEnd - streetStart;
+  const streetCenter = (streetStart + streetEnd) / 2;
+  box(g, 0, roofY - .31, wallZ + .51, w + .1, .72, 1.53, '#e1e3df');
+  box(g, streetCenter, h * .562, wallZ + .17, streetWidth, h * .22, .49, tiled);
+  box(g, streetStart + .24, h * .384, wallZ + .33, .57, h * .768, .77, tiled);
+  const windowBays = Math.max(3, Math.round(streetWidth / 4.2));
+  const windowBayWidth = streetWidth / windowBays;
+  for (let bay = 0; bay < windowBays; bay++) {
+    const x = streetStart + (bay + .5) * windowBayWidth;
+    const y = h * .546;
+    box(g, x, y, wallZ + .432, windowBayWidth * .84, h * .123, .065, glazing);
+    for (const fraction of [-.28, -.14, 0, .14, .28]) {
+      box(g, x + fraction * windowBayWidth, y, wallZ + .48, .065, h * .123, .075, tiled);
+    }
+    const louverY = h * .826;
+    box(g, x, louverY, wallZ + .041, windowBayWidth * .29, h * .161, .10, '#667377');
+    for (const offset of [-.67, -.335, 0, .335, .67]) {
+      box(g, x, louverY + offset, wallZ + .14, windowBayWidth * .32, .105, .22, tiled);
+    }
+  }
+  for (const [y, projection] of [[h * .695, 1.42], [h * .46, 1.13]]) {
+    const tileAwning = box(g, streetCenter, y, wallZ + projection / 2 + .11, streetWidth, .21, projection, '#b96950');
+    tileAwning.rotation.x = .28;
+    box(g, streetCenter, y - projection * .14, wallZ + projection + .08, streetWidth, .12, .21, '#9a5647');
+  }
+
+  // The shaded walk has a long dark translucent roof with paler bowed ribs.
+  const walkRoofDepth = 3.04;
+  const walkRoofY = h * .301;
+  const walkRoofZ = wallZ + walkRoofDepth / 2 + .29;
+  const walkRoofSection = new T.Shape();
+  walkRoofSection.moveTo(-walkRoofDepth / 2, 0);
+  walkRoofSection.quadraticCurveTo(0, 1.54, walkRoofDepth / 2, 0);
+  walkRoofSection.lineTo(walkRoofDepth / 2, -.065);
+  walkRoofSection.quadraticCurveTo(0, 1.41, -walkRoofDepth / 2, -.065);
+  walkRoofSection.closePath();
+  const cover = new T.ExtrudeGeometry(walkRoofSection, { depth: streetWidth - .66, bevelEnabled: false });
+  cover.rotateY(-Math.PI / 2);
+  cover.translate(streetEnd - .33, walkRoofY, walkRoofZ);
+  const coverMaterial = material('#566369');
+  coverMaterial.transparent = true;
+  coverMaterial.opacity = .83;
+  coverMaterial.depthWrite = false;
+  g.add(new T.Mesh(metricUV(cover), coverMaterial));
+  for (let rib = 0; rib <= windowBays; rib++) {
+    const x = streetStart + .33 + rib * (streetWidth - .66) / windowBays;
+    solid(g, walkRoofSection, .065, '#b1b8a5', [0, -Math.PI / 2, 0], [x + .033, walkRoofY + .042, walkRoofZ]);
+    box(g, x, walkRoofY - .13, walkRoofZ - .16, .12, .13, walkRoofDepth + .28, '#7d8582');
+  }
+  box(g, streetCenter, walkRoofY - .09, walkRoofZ + walkRoofDepth / 2, streetWidth - .66, .17, .17, steel);
 
   // The courtyard wall has a narrow lower lean-to over its pedestrian edge.
   const canopyLength = w * .89;

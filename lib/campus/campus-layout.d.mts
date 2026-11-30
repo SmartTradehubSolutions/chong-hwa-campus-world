@@ -7,6 +7,8 @@ export const north: CampusPoint;
 export const campusExtent: {minX:number;maxX:number;minZ:number;maxZ:number};
 export const campusCenter: CampusPoint;
 export const placeGeometry: Record<string,CampusGeometry>;
+export const towerBalcony: {x:number;faceZ:number;width:number;projection:number;height:number;pierWidth:number};
+export const hallStreetFront: {signX:number;signWidth:number;brickFace:number;signDepth:number;seamX:number;seamZ:number;seamWidth:number};
 export const basketballCourt: CampusGeometry & {y:number};
 export const basketballStair: {x:number;bottomZ:number;topZ:number;width:number;steps:number};
 export const courtDeckOutline: Footprint;

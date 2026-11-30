@@ -2,10 +2,11 @@ import * as T from 'three';
 import {metricUV, surfaceMaterial} from './materials';
 
 // The July 2023 official Main Entrance panorama shows an arched folding gate,
-// brick boundary, small cream guard booth and a higher concrete entrance porch.
-// Dimensions are reconstructed; the photograph does not supply measurements.
+// brick boundary and a small cream guard booth on the K side (left on entry).
+// The raised balcony belongs to the neighbouring building, not this gate.
+// The 2025 Gate A street photograph corroborates the right solid brick pier.
+// Dimensions are reconstructed; the photographs do not supply measurements.
 const metal = '#303a38';
-const pale = '#e9eae5';
 const brick = '#a46c54';
 const up = new T.Vector3(0, 1, 0);
 
@@ -50,9 +51,9 @@ function foldingGate(group: T.Group, from: number, to: number, bays: number) {
   block(gate,(from+to)/2,.24,0,to-from+.25,.09,.15,metal);
 }
 
-function pier(group: T.Group, x: number, z: number, height=2.75) {
+function pier(group: T.Group, x: number, z: number, height=2.45) {
   block(group,x,height/2,z,.72,height,.84,brick);
-  block(group,x,height+.065,z,.85,.13,.96,'#dedfd8');
+  block(group,x,height+.065,z,.85,.13,.96,brick);
   block(group,x,.12,z,.88,.22,1.0,'#c8c9ba');
 }
 
@@ -74,57 +75,42 @@ export function createMainEntrance() {
 
   // Keep the centre open for play. The photograph shows the lattice extended;
   // the same gate is partially retracted here so visitors can enter the school.
-  foldingGate(group,-5.82,-3.25,7);
+  foldingGate(group,-5.82,-4.82,5);
   foldingGate(group,4.82,5.82,5);
   for (const x of [-6.45,6.45]) pier(group,x,0);
-  pier(group,-13.2,0,2.6);
-  block(group,-9.82,.68,0,6.05,1.36,.46,brick);
-  block(group,-9.82,1.41,0,6.2,.14,.59,'#dedfd8');
-  for (let x=-12.8;x<-6.85;x+=.34) block(group,x,1.96,0,.045,1.0,.055,metal);
-  for (const y of [1.53,2.40]) block(group,-9.82,y,0,6.10,.065,.085,metal);
+  // The official 2022 frontage photo shows a low brick school-name wall to
+  // the K side. Its text is supplied by the scene's signage layer.
+  pier(group,-15.35,0,2.12);
+  block(group,-11.02,1.0,0,8.05,2.0,.55,brick);
+  block(group,-11.02,2.05,0,8.18,.10,.65,brick);
+  // In the 2025 street view the Gate A plaque is on this solid Hall-side pier.
+  block(group,9.63,.96,0,5.66,1.92,.55,brick);
+  block(group,9.63,1.98,0,5.78,.12,.65,brick);
+  pier(group,12.85,0,2.13);
   // A thin gate track reads as a threshold, without a raised walking obstacle.
   block(group,0,.08,0,13.2,.12,1.6,'#ad7968');
   block(group,0,.15,0,12,.035,.055,metal);
 
   const booth = new T.Group();
   booth.name = 'Main Entrance guard booth';
+  booth.position.set(-8.6,0,-2);
   group.add(booth);
-  block(booth,8.6,1.36,-.48,3.25,2.72,3.0,'#deddd1');
-  block(booth,8.6,2.82,-.48,3.7,.22,3.52,'#e9eae5');
-  block(booth,8.6,2.98,-.48,3.88,.13,3.67,'#dedfd8');
-  block(booth,8.35,1.70,1.035,2.1,1.05,.07,'#536963');
-  block(booth,8.35,1.12,1.12,2.26,.12,.23,'#e9eae5');
-  for (let x=7.45;x<=9.25;x+=.30) block(booth,x,1.70,1.09,.035,1.08,.045,metal);
-  for (const y of [1.17,2.23]) block(booth,8.35,y,1.095,2.16,.045,.05,metal);
-  block(booth,6.955,1.38,-.42,.065,2.31,.91,'#435552');
-  block(booth,6.92,1.78,-.42,.035,.81,.71,'#536963');
-  block(booth,6.89,1.12,-.13,.05,.09,.07,'#798378');
+  block(booth,0,1.36,0,3.25,2.72,3,'#deddd1');
+  block(booth,0,2.82,0,3.7,.22,3.52,'#e9eae5');
+  block(booth,0,2.98,0,3.88,.13,3.67,'#dedfd8');
+  // The broad booth window faces the entrance passage, not the outside wall.
+  block(booth,1.645,1.70,0,.07,1.05,2.1,'#536963');
+  block(booth,1.72,1.12,0,.23,.12,2.26,'#e9eae5');
+  for (let z=-.9;z<=.9;z+=.30) block(booth,1.70,1.70,z,.045,1.08,.035,metal);
+  for (const y of [1.17,2.23]) block(booth,1.705,y,0,.05,.045,2.16,metal);
+  block(booth,0,1.38,-1.525,.91,2.31,.065,'#435552');
+  block(booth,0,1.78,-1.56,.71,.81,.035,'#536963');
+  block(booth,.29,1.12,-1.59,.07,.09,.05,'#798378');
 
-  // The higher hall-side portico, visible at panorama yaw 270°, is a separate
-  // entrance-side structure. No invented school-name arch crosses the drive.
-  const porch = new T.Group();
-  porch.name = 'Main Entrance covered approach';
-  group.add(porch);
-  block(porch,8.3,.15,-6.85,8.4,.23,6.7,'#ad7968');
-  block(porch,8.3,5.66,-6.85,8.65,.42,7.15,pale);
-  block(porch,8.3,5.94,-6.85,8.92,.14,7.42,'#dedfd8');
-  for (const z of [-3.85,-9.8]) {
-    block(porch,4.45,2.80,z,.56,5.6,.66,pale);
-    block(porch,4.45,.17,z,.84,.30,.94,'#c8c9ba');
-    block(porch,8.3,5.35,z,8.2,.45,.30,pale);
-  }
-  block(porch,11.88,2.72,-7.12,.85,5.44,5.5,brick);
-  block(porch,11.88,5.45,-7.12,1.0,.17,5.67,pale);
-  // Shallow soffit ribs make the elevated canopy readable from the walk camera.
-  for (let z=-9.4;z<-4.1;z+=1.35) block(porch,8.1,5.39,z,7.8,.16,.18,pale);
-  block(porch,10.4,1.55,-9.94,2.08,3.1,.12,'#435552');
-  block(porch,10.4,2.05,-9.85,1.72,1.23,.045,'#354f50');
-  for (const x of [9.82,10.4,10.98]) block(porch,x,1.55,-9.79,.055,2.95,.065,'#798378');
-
-  planter(group,-7.25,-1.1,1.05);
-  planter(group,-8.25,-.95,.75);
-  planter(group,-6.35,-1.52,.7);
-  planter(group,12.82,-4.48,.95);
-  planter(group,12.75,-5.65,.72);
+  planter(group,-6.35,-1.3,.85);
+  planter(group,-7.1,-4.15,.7);
+  planter(group,7.3,-1.3,1.05);
+  planter(group,8.2,-1.1,.75);
+  planter(group,12.65,-1.2,.95);
   return group;
 }

@@ -78,12 +78,13 @@ export function createCampus(host:HTMLDivElement,options:Options){
    const point=campusPoint(x,z,mainGate);
    return [point.x,point.z] as const;
   });
-  surface(campusSurface(ring,y),'#c8c9ba','#b48578');
+  return campusSurface(ring,y);
  };
- gateSurface(mainEntranceApron,.16);
- gateSurface([[-6.5,3.98],[6.5,3.98],[6.8,8.1],[-6.8,8.1]],.157);
- // The brick forecourt continues inside, between the hall and the west side of the entrance porch.
- gateSurface([[-5.5,-3.19],[3.8,-3.19],[3.8,-10.4],[12.9,-10.4],[12.9,-16.5],[8.6,-24.9],[-2.1,-23.8],[-5.5,-11.2]],.151);
+ surface(gateSurface(mainEntranceApron,.16),'#c8c9ba','#b48578');
+ surface(gateSurface([[-6.85,.21],[6.85,.21],[7.45,9.8],[-7.45,9.8]],.127),'#8f9c96','#9cac9f');
+ surface(gateSurface([[-6.32,-.49],[6.32,-.49],[6.32,.34],[-6.32,.34]],.173),'#e9eae5','#d8d8ce');
+ // Red pavers start inside the gate and lead to the tower and hall frontage.
+ surface(gateSurface([[-15.6,-4.96],[13.2,-4.96],[12.9,-16.7],[6.9,-25.3],[-13.5,-26],[-21,-15]],.151),'#c8c9ba','#b48578');
 
  for(const [id,gate] of Object.entries(frontGates)){
   if(id==='A')continue;
