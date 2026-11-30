@@ -5,16 +5,18 @@ import {disposeShared} from './primitives';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mapPoint, surfaceNormal } from '../world-math.mjs';
 import { places, featuredIds, type ViewMode } from './data';
-import { building, box, tree, court, material } from './primitives';
+import { building, box, tree, material } from './primitives';
 import {WORLD_RADIUS,createWorldLayout,resolvePose,type WorldPose} from './world-layout.mjs';
 import {createWorldContext,createWorldTerrain} from './world-context';
 import {createWalk,type WalkState} from './walk-controller';
 import {addBuildingSigns} from './signage';
 import {batchMeshes} from './batch-meshes';
 import {disposePondWater,setPondWaterConditions} from './pond-water';
-import {basketballCourt,campusBoundary,campusCenter,campusExtent,courtOutlines,frontGates,rearField,treesAlongCampus,volleyballCourt} from './campus-layout.mjs';
+import {basketballCourt,campusBoundary,campusCenter,campusExtent,campusPoint,courtOutlines,frontGates,rearField,treesAlongCampus,volleyballCourt} from './campus-layout.mjs';
 import {campusShape,campusSurface,frontageGeometry} from './campus-surfaces';
 import {buildObstacles,isFree} from './walk-math.mjs';
+import {chongHwaSquare} from './chong-hwa-square';
+import {mainEntranceApron,mainEntranceYaw} from './entrance-layout.mjs';
 
 type Options={initialMode?:ViewMode;onSelect:(id:string)=>void;onReady:()=>void;onError:(message:string)=>void;onWalkState:(state:WalkState)=>void;onWalkInteract:(id:string)=>void};
 type Anchor={root:T.Group;x:number;z:number;yaw:number};
@@ -70,9 +72,18 @@ export function createCampus(host:HTMLDivElement,options:Options){
  surface(frontageGeometry(.11,8.6),'#8f9c96','#9cac9f');
  surface(frontageGeometry(.099,11),'#eee5d0','#ddded1');
 
- const mainGate=frontGates.A;
- const gatePaving=new T.PlaneGeometry(18,13,6,4).rotateX(-Math.PI/2).translate(mainGate.x,.16,mainGate.z+3.5);
- surface(gatePaving,'#ad7968','#bd9081');
+ const mainGate={...frontGates.A,yaw:mainEntranceYaw};
+ const gateSurface=(outline:typeof mainEntranceApron,y:number)=>{
+  const ring=outline.map(([x,z])=>{
+   const point=campusPoint(x,z,mainGate);
+   return [point.x,point.z] as const;
+  });
+  surface(campusSurface(ring,y),'#c8c9ba','#b48578');
+ };
+ gateSurface(mainEntranceApron,.16);
+ gateSurface([[-6.5,3.98],[6.5,3.98],[6.8,8.1],[-6.8,8.1]],.157);
+ // The brick forecourt continues inside, between the hall and the west side of the entrance porch.
+ gateSurface([[-5.5,-3.19],[3.8,-3.19],[3.8,-10.4],[12.9,-10.4],[12.9,-16.5],[8.6,-24.9],[-2.1,-23.8],[-5.5,-11.2]],.151);
 
  for(const [id,gate] of Object.entries(frontGates)){
   if(id==='A')continue;
@@ -97,19 +108,8 @@ export function createCampus(host:HTMLDivElement,options:Options){
  box(volley,0,2.53,0,10.4,.06,.075,'#ecece6');
  add(volley,volleyballCourt.x,volleyballCourt.z,volleyballCourt.yaw);
 
- // The real basketball court is on Level 2. A ground-level stop opens the mini-game.
- surface(campusSurface(courtOutlines.dataran,basketballCourt.y+.06),'#559ebc');
- const square=new T.Group();
- const gameCourt=court();
- gameCourt.position.y=basketballCourt.y;
- square.add(gameCourt);
- for(const x of [-7.9,7.9])for(const z of [-13.5,0,13.5]){
-  box(square,x,basketballCourt.y/2,z,.45,basketballCourt.y,.45,'#e1e3df');
- }
- for(const x of [-8.7,8.7]){
-  box(square,x,basketballCourt.y+1.18,0,.07,.07,29,'#798378');
-  for(const z of [-14.5,-10,-5,0,5,10,14.5])box(square,x,basketballCourt.y+.63,z,.07,1.1,.07,'#798378');
- }
+ const square=chongHwaSquare();
+ batchMeshes(square);
  add(square,basketballCourt.x,basketballCourt.z,basketballCourt.yaw);
 
  let pondWater:T.Mesh|undefined;

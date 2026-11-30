@@ -18,6 +18,8 @@ The 3D campus, flat plan and walking minimap share the campus boundary, block fo
 
 The main entrance, Dataran Chong Hwa, courtyard stage and Bian Xing Hu photographs in the facilities directory informed the visible façades and courtyard details. Where sources give limited exterior views, heights, façade details, landscaping and paths are estimated. The four front gates have mapped positions. The school plan also marks two rear gates whose positions are less well documented.
 
+The rebuilt Level 2 square follows the [school panorama](https://www.chonghwakl.edu.my/campusfacilities/cfac-dataranchkl/) and joins Chong Hwa Building above the [documented parking level](https://www.chonghwakl.edu.my/chklhistory/chklhist2020todate/). The [solar project aerial](https://www.efsrevision.com/case/chong-hwa-independent-high-school/) shows the hall roof and the covered path at the pond end of the square. The Hall doorway position, parking-bay details and exact stair dimensions are reconstructed from the available views and plans.
+
 ## Authentic branding
 
 - `public/branding/chkl-official-crest.png`: [school site icon](https://www.chonghwakl.edu.my/wp-content/uploads/2020/08/chklheaderlogoicon.png), 120 × 120 pixels.

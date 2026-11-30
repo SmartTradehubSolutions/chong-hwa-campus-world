@@ -8,6 +8,8 @@ export const campusExtent: {minX:number;maxX:number;minZ:number;maxZ:number};
 export const campusCenter: CampusPoint;
 export const placeGeometry: Record<string,CampusGeometry>;
 export const basketballCourt: CampusGeometry & {y:number};
+export const basketballStair: {x:number;bottomZ:number;topZ:number;width:number;steps:number};
+export const courtDeckOutline: Footprint;
 export const volleyballCourt: CampusGeometry;
 export const campusSpawn: PlacedPoint & {yaw:number};
 export const visitorStops: (PlacedPoint & {id:string})[];

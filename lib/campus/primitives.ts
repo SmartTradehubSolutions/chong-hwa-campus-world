@@ -1,8 +1,10 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type {CampusFootprint} from './campus-footprints.mjs';
+import {basketballCourt} from './campus-layout.mjs';
 import type {Place} from './data';
 import {createBianXingHu} from './pond';
+import {createMainEntrance} from './entrance';
 import {surfaceMaterial,metricUV,disposeMaterials} from './materials';
 export const material=surfaceMaterial;
 const boxGeometries=new Map<string,T.BufferGeometry>();
@@ -176,8 +178,9 @@ function tower(g: T.Group, { w, d, h, floors = 14, outline }: Place) {
   const terrace = horizontalOutline(podium);
   solid(g, horizontalOutline(podium, .9, .57), podiumTop, '#d1d5d0', [-Math.PI / 2, 0, 0], [0, 0, 0]);
   const podiumFloor = podiumTop / 4;
+  const slabBase = (floor: number) => floor === 1 ? basketballCourt.y - .43 : floor * podiumFloor;
   for (let row = 0; row <= 4; row++) {
-    const y = row * podiumFloor;
+    const y = slabBase(row);
     solid(g, terrace, .43, concrete, [-Math.PI / 2, 0, 0], [0, y, 0]);
   }
   for (const { x, z, width, yaw } of facadeEdges(podium)) {
@@ -192,7 +195,7 @@ function tower(g: T.Group, { w, d, h, floors = 14, outline }: Place) {
       const column = (bayIndex - supports / 2) * bayWidth + .36;
       box(gallery, column, podiumTop / 2, -.34, .62, podiumTop, .62, concrete);
       for (let floor = 1; floor < 4; floor++) {
-        galleryRail(gallery, column + bayWidth / 2 - .06, floor * podiumFloor + .43, -.23, bayWidth - .59);
+        galleryRail(gallery, column + bayWidth / 2 - .06, slabBase(floor) + .43, -.23, bayWidth - .59);
       }
     }
   }
@@ -369,43 +372,83 @@ function arena(g: T.Group, { w, d, h, outline }: Place) {
 }
 
 function hall(g: T.Group, { w, d, h }: Place) {
-  // The school map shows a low hall with a long roof and a horizontal strip below its eaves.
-  const eaveHeight = h * .84;
-  const canopyHeight = h * .43;
-  box(g, 0, eaveHeight / 2, 0, w - 1, eaveHeight, d - 2.3, '#e1e3df');
-  const roof = new T.Shape();
-  roof.moveTo(-d / 2 - .4, 0);
-  roof.lineTo(0, h - eaveHeight);
-  roof.lineTo(d / 2 + .4, 0);
-  roof.closePath();
-  solid(g, roof, w + .70, '#787d79', [0, -Math.PI / 2, 0], [w / 2 + .35, eaveHeight, 0]);
-  const columns = Math.max(5, Math.round(w / 5.8));
+  // The school and solar installer aerials show a pale, nearly flat roof with two PV banks.
+  const roofY = h - .14;
+  const wallX = w / 2 - .23;
+  const wallZ = d / 2 - .28;
+  const wallTop = roofY - .21;
+  const entryHeight = h * .32;
+  const entryDepth = 1.5;
+  const entryWidth = d * .26;
+  box(g, 0, (entryHeight + wallTop) / 2, 0, wallX * 2, wallTop - entryHeight, wallZ * 2, '#d1d5d0');
+  box(g, entryDepth / 2, entryHeight / 2, 0, wallX * 2 - entryDepth, entryHeight, wallZ * 2, '#e1e3df');
+  // The published plan shows the central entry strip opposite the stage. The open short end faces K.
   for (const side of [-1, 1]) {
-    box(g, 0, eaveHeight - .08, side * (d / 2 + .18), w + .6, .26, .35, '#dedfd8');
-    box(g, 0, canopyHeight, side * (d / 2 - .25), w - 2.1, .44, 1.75, concrete);
-    for (let i = 0; i < columns; i++) {
-      const x = (i + .5 - columns / 2) * (w - 2.2) / columns;
-      const bay = (w - 2.2) / columns;
-      box(g, x, canopyHeight * .48, side * (d / 2 - 1.08), bay * .76, canopyHeight * .72, .13, glazing);
-      box(g, x, eaveHeight * .75, side * (d / 2 - 1.06), bay * .8, eaveHeight * .19, .14, recess);
-      box(g, x - bay / 2, canopyHeight * .5, side * (d / 2 + .15), .57, canopyHeight, .68, concrete);
-    }
-    box(g, w / 2 - 1.1, canopyHeight * .5, side * (d / 2 + .15), .57, canopyHeight, .68, concrete);
+    const returnWidth = wallZ - entryWidth / 2;
+    box(g, -wallX + entryDepth / 2, entryHeight / 2, side * (wallZ - returnWidth / 2), entryDepth, entryHeight, returnWidth, '#d1d5d0');
   }
-  box(g, 0, .16, 0, w + .7, .28, d + 1, '#c8c9ba');
+  const doorX = -wallX + entryDepth - .065;
+  box(g, doorX, entryHeight * .47, 0, .13, entryHeight * .86, entryWidth - .2, glazing);
+  for (const fraction of [-.32, 0, .32]) {
+    box(g, doorX - .085, entryHeight * .47, entryWidth * fraction, .09, entryHeight * .86, .10, steel);
+  }
+  box(g, -wallX + entryDepth / 2, .12, 0, entryDepth, .23, entryWidth, '#c8c9ba');
+
+  box(g, 0, roofY, 0, w, .4, d, '#e1e3df');
+  for (const side of [-1, 1]) {
+    box(g, 0, roofY + .16, side * (d / 2 - .12), w, .29, .24, steel);
+    box(g, side * (w / 2 - .12), roofY + .16, 0, .24, .29, d, steel);
+    box(g, 0, h * .57, side * (wallZ + .065), w - 1.2, h * .20, .14, brick);
+    const ventCount = 12;
+    const spacing = (w - 2.9) / ventCount;
+    for (let vent = 0; vent < ventCount; vent++) {
+      const x = (vent + .5 - ventCount / 2) * spacing;
+      const ventY = h * .815;
+      box(g, x, ventY, side * (wallZ + .10), spacing * .53, h * .14, .20, recess);
+      for (const v of [-.042, 0, .042]) {
+        box(g, x, ventY + h * v, side * (wallZ + .22), spacing * .57, .12, .12, '#b1b8a5');
+      }
+    }
+  }
+
+  // The courtyard wall has a narrow lower lean-to over its pedestrian edge.
+  const canopyLength = w * .89;
+  const canopyDepth = 1.9;
+  const canopyY = h * .335;
+  const canopyZ = -wallZ - canopyDepth / 2 + .19;
+  const canopy = box(g, 0, canopyY, canopyZ, canopyLength, .21, canopyDepth, '#78685a');
+  canopy.rotation.x = -.115;
+  box(g, 0, canopyY - .20, canopyZ - canopyDepth / 2, canopyLength, .20, .20, '#b1b8a5');
+  for (let i = 0; i < 7; i++) {
+    const x = (i / 6 - .5) * (canopyLength - .8);
+    box(g, x, (canopyY - .24) / 2, canopyZ - canopyDepth / 2 + .12, .22, canopyY - .24, .22, concrete);
+  }
+
+  const panelCount = 6;
+  const panelSpan = w * .743;
+  const panelWidth = panelSpan / panelCount - .45;
+  const panelDepth = d * .39;
+  const panelY = roofY + .275;
+  for (const side of [-1, 1]) {
+    const z = side * d * .234;
+    for (let panel = 0; panel < panelCount; panel++) {
+      const x = w * .10 + (panel + .5 - panelCount / 2) * panelSpan / panelCount;
+      box(g, x, panelY, z, panelWidth + .095, .14, panelDepth + .095, '#81909a');
+      box(g, x, panelY + .08, z, panelWidth, .06, panelDepth, '#293e54');
+      for (let column = 1; column < 6; column++) {
+        box(g, x + (column / 6 - .5) * panelWidth, panelY + .12, z, .055, .024, panelDepth, '#9aabb2');
+      }
+      for (let row = 1; row < 8; row++) {
+        box(g, x, panelY + .12, z + (row / 8 - .5) * panelDepth, panelWidth, .024, .055, '#9aabb2');
+      }
+    }
+  }
 }
 
 export function building(p:Place){
  const g=new T.Group();g.userData.placeId=p.id;
  if(p.shape==='pond'){g.add(createBianXingHu());return g;}
- if(p.shape==='gate'){
-  for(const x of [-6,6]){box(g,x,1.8,0,1.1,3.6,1.5,'#a46c54');box(g,x,3.65,0,1.4,.22,1.8,'#dddcd2');}
-  // Retracted folding gates leave the centre open to walking students.
-  for(const side of [-1,1])for(let i=0;i<5;i++){const x=side*(4.2+i*.32);for(const r of [-.36,.36]){const rail=box(g,x,1.12,0,.065,2.05,.09,'#303a38');rail.rotation.z=r;}box(g,x,2.12,0,.08,.12,.13,'#303a38');}
-  box(g,0,.09,0,13,.12,2,'#ad7968');
-  box(g,8.4,1.4,-.5,3,2.8,3,'#deddd1');box(g,8.4,2.9,-.5,3.4,.3,3.4,'#7b8178');box(g,8.4,1.8,1.03,2,.8,.08,'#536963');
-  return g;
- }
+ if(p.shape==='gate'){g.add(createMainEntrance());return g;}
  if (p.shape === 'arena') arena(g, p);
  else if (p.shape === 'courtyard') quadrangle(g, p);
  else if (p.shape === 'tower') tower(g, p);
@@ -415,17 +458,29 @@ export function building(p:Place){
 }
 export {naturalTree as tree} from './vegetation';
 export function court(){
- const g=new T.Group();box(g,0,.12,0,17,.2,28,'#719c8f');
- box(g,0,.24,0,13,.04,24,'#559ebc');
- for(const z of [-9,9])box(g,0,.26,z,5,.03,6,'#ce8b60');
- for(const x of [-6.5,6.5])box(g,x,.28,0,.16,.04,24,'#f5e9d5');
- for(const z of [-12,0,12])box(g,0,.28,z,13,.04,.16,'#f5e9d5');
- g.add(oval(2.5,2.5,.29,'#f5e9d5',.15));
-  for(const z of [-11,11]){
-  box(g,0,1.8,z,.24,3.6,.24,'#3d6174');box(g,0,.9,z,.5,1.8,.5,'#2c5784');box(g,0,3.5,z,2.2,1.1,.18,'#f1f2e9');
-  const rimZ=z-Math.sign(z),rim=new T.Mesh(new T.TorusGeometry(.55,.055,8,32),material('#c26135'));rim.rotation.x=Math.PI/2;rim.position.set(0,3.05,rimZ);g.add(rim);
-  const net=new T.Mesh(new T.CylinderGeometry(.52,.3,.7,12,3,true),new T.MeshBasicMaterial({color:'#ece9dd',wireframe:true}));net.position.set(0,2.7,rimZ);g.add(net);
-  box(g,0,3.18,z-Math.sign(z)*.12,.8,.04,.06,'#9e5145');
+ const g=new T.Group();
+ const paint='#f2eee1';
+ const playingSurface=new T.Mesh(metricUV(new T.PlaneGeometry(16,28.6).rotateX(-Math.PI/2)),material('#488fba'));
+ playingSurface.position.y=.025;playingSurface.receiveShadow=true;g.add(playingSurface);
+ for(const x of [-7.3,7.3])box(g,x,.03,0,.085,.012,26.8,paint).castShadow=false;
+ for(const z of [-13.4,0,13.4])box(g,0,.03,z,14.6,.012,.085,paint).castShadow=false;
+ g.add(oval(1.8,1.8,.04,paint,.085));
+ for(const side of [-1,1]){
+  const end=side*13.4,foul=side*7.65,board=side*11,rimZ=side*10;
+  box(g,0,.033,(end+foul)/2,4.9,.014,Math.abs(end-foul),'#d58d55').castShadow=false;
+  for(const x of [-2.45,2.45])box(g,x,.047,(end+foul)/2,.085,.012,Math.abs(end-foul),paint).castShadow=false;
+  box(g,0,.047,foul,4.9,.012,.085,paint).castShadow=false;
+  const arc=new T.Mesh(new T.RingGeometry(6.6,6.685,64,1,side===1?0:Math.PI,Math.PI),material(paint));
+  arc.rotation.x=-Math.PI/2;arc.position.set(0,.049,side*12.7);g.add(arc);
+  for(const x of [-.66,.66]){
+   box(g,x,1.79,side*13.72,.15,3.58,.15,'#dbe2df');
+   box(g,x,.72,side*13.72,.39,1.44,.39,'#2c5784');
+   box(g,x,3.58,side*12.36,.11,.13,2.84,'#dbe2df');
+  }
+  box(g,0,3.52,board,2.12,1.11,.13,'#e8eeeb');
+  const rim=new T.Mesh(new T.TorusGeometry(.48,.04,8,32),material('#bc5b35'));rim.rotation.x=Math.PI/2;rim.position.set(0,3.05,rimZ);g.add(rim);
+  const net=new T.Mesh(new T.CylinderGeometry(.46,.27,.65,12,3,true),new T.MeshBasicMaterial({color:'#ece9dd',wireframe:true}));net.position.set(0,2.72,rimZ);g.add(net);
+  box(g,0,3.18,board-side*.09,.8,.04,.06,'#9e5145');
  }
  return g;
 }

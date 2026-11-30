@@ -19,7 +19,7 @@ export default function Home(){
  const[mode,setMode]=useState<ViewMode>('campus'),[selected,setSelected]=useState<string|null>(null),[labels,setLabels]=useState(true),[orbit,setOrbit]=useState(false),[ready,setReady]=useState(false),[error,setError]=useState(''),[directory,setDirectory]=useState(false),[about,setAbout]=useState(false),[tour,setTour]=useState<CampusTour|null>(null);
  const[entry,setEntry]=useState<string|null>(null);
  const[avatar,setAvatar]=useState<'boy'|'girl'>('boy'),[passport,setPassport]=useState(false);
- const[walkState,setWalkState]=useState<WalkState>({active:false,nearby:null,visited:[],...campusSpawn,game:{phase:'off',score:0,attempts:0,power:0,aim:0,charging:false,message:''}});
+ const[walkState,setWalkState]=useState<WalkState>({active:false,nearby:null,visited:[],...campusSpawn,y:0,game:{phase:'off',score:0,attempts:0,power:0,aim:0,charging:false,message:''}});
  const api=useRef<CampusApi|null>(null);
  const place=places.find(p=>p.id===selected);
  const [questProgress,setQuestProgress]=useState<number|null>(null);
@@ -27,7 +27,6 @@ export default function Home(){
  const [questPlaying,setQuestPlaying]=useState(false);
  const [guided,setGuided]=useState(false);
  const [challenge,setChallenge]=useState<OpenDayMission|null>(null);
- const [basketballPending,setBasketballPending]=useState(false);
 
  useEffect(()=>{
   try { setQuestProgress(readQuest(window.localStorage.getItem(openDaySaveKey))); }
@@ -38,11 +37,6 @@ export default function Home(){
  const finished=stampCount===openDayMissions.length;
  const stop=questPlaying&&mode==='walk'?openDayMissions[stampCount]:undefined;
  const overlayOpen=!!selected||!!tour||!!entry||about||directory||passport||questOpen||!!challenge;
- useEffect(()=>{
-  if (!basketballPending||mode!=='walk'||!walkState.active||overlayOpen) return;
-  setBasketballPending(false);
-  api.current?.walk.startBasketball();
- },[basketballPending,mode,overlayOpen,walkState.active]);
 
  const saveQuest=(count:number)=>{
   setQuestProgress(count);
@@ -96,7 +90,6 @@ export default function Home(){
  const playBonus=()=>{
   pauseQuest();
   walkTo('court');
-  setBasketballPending(true);
  };
  const questLabel=finished?'View quest':questProgress===null?'Play Open Day':'Resume Open Day';
  const fullscreen=()=>{if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});else void document.documentElement.requestFullscreen().catch(()=>{});};

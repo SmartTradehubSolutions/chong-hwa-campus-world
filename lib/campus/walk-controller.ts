@@ -1,20 +1,22 @@
 import * as T from 'three';
 import {places} from './data';
 import {createPerson} from './characters';
-import {basketballCourt,campusPoint} from './campus-layout.mjs';
+import {basketballCourt,basketballStair,campusPoint,localPoint} from './campus-layout.mjs';
 import {buildObstacles,entrances,SPAWN,SHOT_ORIGIN,moveStudent,nearestEntrance,isFree,obstacleContains,walkBounds,createShot,shotAt,shotScores,type Shot} from './walk-math.mjs';
 import {createWorldLayout,makeAnchor,resolvePose} from './world-layout.mjs';
-export type BasketballState={phase:'off'|'aim'|'flight'|'results';score:number;attempts:number;power:number;aim:number;charging:boolean;message:string};
-export type WalkState={active:boolean;nearby:string|null;visited:string[];x:number;z:number;yaw:number;game:BasketballState};
+export type BasketballState={phase:'off'|'ascending'|'aim'|'flight'|'results'|'descending';score:number;attempts:number;power:number;aim:number;charging:boolean;message:string};
+export type WalkState={active:boolean;nearby:string|null;visited:string[];x:number;y:number;z:number;yaw:number;game:BasketballState};
 type GroundPose={position:{x:number;z:number};yaw:number;pitch:number};
-export const initialWalkState:WalkState={active:false,nearby:null,visited:[],...SPAWN,game:{phase:'off',score:0,attempts:0,power:0,aim:0,charging:false,message:''}};
+type CourtRoute={path:T.CurvePath<T.Vector3>;length:number;distance:number};
+export const initialWalkState:WalkState={active:false,nearby:null,visited:[],...SPAWN,y:0,game:{phase:'off',score:0,attempts:0,power:0,aim:0,charging:false,message:''}};
 export function createWalk(scene:T.Scene,canvas:HTMLCanvasElement,callbacks:{onState:(state:WalkState)=>void;onInteract:(id:string)=>void}){
  const obstacles=buildObstacles(places),group=new T.Group();scene.add(group);
  const camera=new T.PerspectiveCamera(53,1,.15,650),worldLayout=createWorldLayout(places);
  const crest=new T.TextureLoader().load('/branding/chkl-official-crest.png');crest.colorSpace=T.SRGBColorSpace;
  let person=createPerson('boy',0,crest);person.root.position.set(SPAWN.x,.2,SPAWN.z);group.add(person.root);
- let position={x:SPAWN.x,z:SPAWN.z},yaw=SPAWN.yaw,pitch=.32,cameraDistance=12,active=false,paused=false,curve=1,time=0,tick=0,walkTime=0;
+ let position={x:SPAWN.x,z:SPAWN.z},elevation=0,yaw=SPAWN.yaw,pitch=.32,cameraDistance=12,active=false,paused=false,curve=1,time=0,tick=0,walkTime=0;
  let basketballReturn:GroundPose|null=null;
+ let courtRoute:CourtRoute|null=null;
  person.root.rotation.y=yaw;
  const keys=new Set<string>(),touch={x:0,y:0},visited=new Set<string>();
  let game:BasketballState={...initialWalkState.game},shot:Shot|null=null,shotTime=0,scored=false;
@@ -48,8 +50,9 @@ export function createWalk(scene:T.Scene,canvas:HTMLCanvasElement,callbacks:{onS
   return{actor,wrapper,p,heading:i*2.399,turn:0,anchor};
  });
  const cameraTarget=new T.Vector3(),cameraDesired=new T.Vector3(),cameraDelta=new T.Vector3(),normal=new T.Vector3();
+ const routePosition=new T.Vector3(),routeHeading=new T.Vector3();
  const pose={position:new T.Vector3(),rotation:new T.Quaternion(),normal:new T.Vector3()};
- const emit=()=>callbacks.onState({active,nearby:active&&game.phase==='off'?nearestEntrance(position)?.id||null:null,visited:[...visited],x:position.x,z:position.z,yaw,game:{...game}});
+ const emit=()=>callbacks.onState({active,nearby:active&&game.phase==='off'?nearestEntrance(position)?.id||null:null,visited:[...visited],x:position.x,y:elevation,z:position.z,yaw,game:{...game}});
  const clearInput=()=>{pointer=null;keys.clear();touch.x=0;touch.y=0;game.charging=false;};
  function mark(id:string){visited.add(id);markers.forEach(m=>{if(m.e.id===id)(m.ring.material as T.MeshBasicMaterial).color.set('#3e9068');});}
  function interact(){
@@ -61,18 +64,52 @@ export function createWalk(scene:T.Scene,canvas:HTMLCanvasElement,callbacks:{onS
  }
  function setCourtPoint(vector:T.Vector3,x:number,y:number,z:number){
   const point=campusPoint(x,z,basketballCourt);
-  vector.set(point.x,basketballCourt.y+y,point.z);
+  return vector.set(point.x,basketballCourt.y+y,point.z);
+ }
+ function resetRound(){
+  clearInput();shot=null;game={phase:'aim',score:0,attempts:0,power:0,aim:0,charging:false,message:'Aim for the hoop. Release in the green zone.'};
+  yaw=basketballCourt.yaw;
+  person.root.rotation.y=yaw;
+  setCourtPoint(ball.position,.15,1.8,-.4);ball.visible=true;
  }
  function startBasketball(){
   if(!active||paused)return;
-  canvas.focus({preventScroll:true});
-  basketballReturn??={position,yaw,pitch};
-  position={x:basketballCourt.x,z:basketballCourt.z};yaw=basketballCourt.yaw;
-  clearInput();shot=null;game={phase:'aim',score:0,attempts:0,power:0,aim:0,charging:false,message:'Aim for the hoop. Release in the green zone.'};
-  person.root.rotation.y=yaw;
-  person.root.position.set(position.x,basketballCourt.y+.2,position.z);
-  setCourtPoint(ball.position,.15,1.8,-.4);ball.visible=true;
-  mark('court');updateCamera(0,true);emit();
+  if(game.phase==='results'){
+   canvas.focus({preventScroll:true});resetRound();emit();return;
+  }
+  if(game.phase!=='off')return;
+  const entrance=nearestEntrance(position);
+  if(entrance?.id!=='court')return;
+  const {x,bottomZ,topZ}=basketballStair;
+  const waypoints=[
+   new T.Vector3(position.x,0,position.z),
+   new T.Vector3(entrance.x,0,entrance.z),
+   setCourtPoint(new T.Vector3(),x,-basketballCourt.y,bottomZ),
+   setCourtPoint(new T.Vector3(),x,0,topZ),
+   setCourtPoint(new T.Vector3(),x,0,-basketballCourt.d/2+.7),
+   setCourtPoint(new T.Vector3(),0,0,0),
+  ];
+  const path=new T.CurvePath<T.Vector3>();
+  for(let i=1;i<waypoints.length;i++)path.add(new T.LineCurve3(waypoints[i-1],waypoints[i]));
+  courtRoute={path,length:path.getLength(),distance:0};
+  basketballReturn={position,yaw,pitch};
+  canvas.focus({preventScroll:true});clearInput();mark('court');
+  game={...initialWalkState.game,phase:'ascending',message:'Walking up to Chong Hwa Square…'};
+  emit();
+ }
+ function travelToCourt(dt:number,ascending:boolean){
+  if(!courtRoute)return;
+  const {path,length}=courtRoute,direction=ascending?1:-1;
+  const distance=T.MathUtils.clamp(courtRoute.distance+direction*dt*5.6,0,length);
+  courtRoute.distance=distance;
+  path.getPoint(distance/length,routePosition);
+  path.getPoint(T.MathUtils.clamp((distance+direction*.2)/length,0,1),routeHeading);
+  const dx=routeHeading.x-routePosition.x,dz=routeHeading.z-routePosition.z;
+  if(Math.hypot(dx,dz)>.001)yaw=Math.atan2(-dx,-dz);
+  position={x:routePosition.x,z:routePosition.z};elevation=routePosition.y;
+  person.root.rotation.y=yaw;walkTime+=dt;person.animate(walkTime,true);
+  if(ascending&&distance===length){resetRound();emit();}
+  if(!ascending&&distance===0){endBasketball();emit();}
  }
  function charge(down:boolean){if(!active||paused||game.phase!=='aim')return;if(down){if(!game.charging){game.power=0;game.charging=true;}}else if(game.charging){game.charging=false;shot=createShot(SHOT_ORIGIN,game.aim,game.power);shotTime=0;scored=false;game.phase='flight';game.attempts++;game.message='';}emit();}
  function endBasketball(destination=basketballReturn){
@@ -82,7 +119,7 @@ export function createWalk(scene:T.Scene,canvas:HTMLCanvasElement,callbacks:{onS
    person.root.rotation.y=yaw;
    person.root.position.set(position.x,.2,position.z);
   }
-  basketballReturn=null;
+  basketballReturn=null;courtRoute=null;elevation=0;
   game={...initialWalkState.game};shot=null;ball.visible=false;
  }
  function resetGameView(destination?:GroundPose){
@@ -90,12 +127,18 @@ export function createWalk(scene:T.Scene,canvas:HTMLCanvasElement,callbacks:{onS
   if(active&&!paused)canvas.focus({preventScroll:true});
   emit();
  }
- function leaveBasketball(){resetGameView();}
+ function leaveBasketball(){
+  if(!courtRoute||game.phase==='descending')return;
+  clearInput();shot=null;ball.visible=false;
+  game.phase='descending';game.message='Walking back down to campus…';
+  if(active&&!paused)canvas.focus({preventScroll:true});
+  emit();
+ }
  function keyDown(e:KeyboardEvent){if(!active||paused||e.ctrlKey||e.metaKey||e.altKey)return;
   const tag=(e.target as HTMLElement)?.tagName;if(['INPUT','TEXTAREA','SELECT'].includes(tag)||(e.target as HTMLElement)?.isContentEditable)return;
   if(tag==='BUTTON'&&(e.code==='Space'||e.code==='Enter'))return;
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyE','ShiftLeft','ShiftRight','Escape'].includes(e.code))e.preventDefault();
-  if(e.code==='KeyE'&&!e.repeat)interact();else if(e.code==='Space'&&!e.repeat)charge(true);else if(e.code==='Escape'&&game.phase!=='off')leaveBasketball();else keys.add(e.code);
+  if(e.code==='KeyE'&&!e.repeat)interact();else if(e.code==='Space'&&!e.repeat)charge(true);else if(e.code==='Escape'&&game.phase!=='off')leaveBasketball();else if(game.phase==='off'||game.phase==='aim')keys.add(e.code);
  }
  function keyUp(e:KeyboardEvent){keys.delete(e.code);if(e.code==='Space')charge(false);}
  let pointer:{id:number;x:number;y:number}|null=null;
@@ -110,8 +153,20 @@ export function createWalk(scene:T.Scene,canvas:HTMLCanvasElement,callbacks:{onS
   for(const npc of npcs){npc.anchor.flat.set(npc.p.x,0,npc.p.z);resolvePose(npc.anchor,value,pose);npc.wrapper.position.copy(pose.position);npc.wrapper.quaternion.copy(pose.rotation);}
  }
  function updateCamera(dt:number,snap=false){
-  if(game.phase!=='off'){setCourtPoint(cameraTarget,0,2.6,-7);setCourtPoint(cameraDesired,0,6.2,7.5);}
-  else{cameraTarget.set(position.x,1.65,position.z);cameraDesired.set(position.x+Math.sin(yaw)*cameraDistance,1.65+Math.sin(pitch)*cameraDistance,position.z+Math.cos(yaw)*cameraDistance);
+  if(game.phase==='aim'||game.phase==='flight'||game.phase==='results'){setCourtPoint(cameraTarget,0,2.6,-7);setCourtPoint(cameraDesired,0,6.2,7.5);}
+  else if(game.phase==='ascending'||game.phase==='descending'){
+   cameraTarget.set(position.x,elevation+1.37,position.z);
+   // Follow the slope below the canopy and outside the stair's solid walking collider.
+   const trailing=4.2,side=.45;
+   cameraDesired.set(position.x+Math.sin(yaw)*trailing+Math.cos(yaw)*side,0,position.z+Math.cos(yaw)*trailing-Math.sin(yaw)*side);
+   const {z}=localPoint(cameraDesired,basketballCourt);
+   const stairProgress=T.MathUtils.clamp((z-basketballStair.bottomZ)/(basketballStair.topZ-basketballStair.bottomZ),0,1);
+   cameraDesired.y=2.13+basketballCourt.y*stairProgress;
+  }
+  else{
+   const distance=nearestEntrance(position)?.id==='court'?Math.min(cameraDistance,4.4):cameraDistance;
+   cameraTarget.set(position.x,1.65,position.z);
+   cameraDesired.set(position.x+Math.sin(yaw)*distance,1.65+Math.sin(pitch)*distance,position.z+Math.cos(yaw)*distance);
    // Shorten the chase camera before it enters a building.
    cameraDelta.copy(cameraDesired).sub(cameraTarget);
    for(let t=.05;t<=1;t+=.025){normal.copy(cameraTarget).addScaledVector(cameraDelta,t);if(obstacles.some(o=>normal.y<o.h&&obstacleContains(o,normal,.3))){cameraDesired.copy(cameraTarget).addScaledVector(cameraDelta,Math.max(.08,t-.035));break;}}
@@ -132,6 +187,8 @@ export function createWalk(scene:T.Scene,canvas:HTMLCanvasElement,callbacks:{onS
     const forward=touch.y+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
     const next=moveStudent(position,x,forward,yaw,dt*(keys.has('ShiftLeft')||keys.has('ShiftRight')?9:5.2),obstacles),moved=Math.hypot(next.x-position.x,next.z-position.z)>.001;
     if(moved){person.root.rotation.y=Math.atan2(-(next.x-position.x),-(next.z-position.z));walkTime+=dt;}position=next;person.animate(walkTime,moved);
+   }else if(game.phase==='ascending'||game.phase==='descending'){
+    travelToCourt(dt,game.phase==='ascending');
    }else if(game.phase==='aim'){
     const aimInput=touch.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
     game.aim=T.MathUtils.clamp(game.aim+aimInput*dt*.35,-.32,.32);
@@ -142,7 +199,7 @@ export function createWalk(scene:T.Scene,canvas:HTMLCanvasElement,callbacks:{onS
     if(shotTime>2.1){game.phase=game.attempts>=5?'results':'aim';game.power=0;shot=null;if(game.phase==='results')game.message=game.score===5?'Perfect round!':game.score+' of 5 baskets. Play again to beat your score.';}
    }
   }
-  person.root.position.set(position.x,.2+(basketballReturn?basketballCourt.y:0),position.z);updateCamera(dt);tick+=dt;if(tick>.1){tick=0;emit();}
+  person.root.position.set(position.x,.2+elevation,position.z);updateCamera(dt);tick+=dt;if(tick>.1){tick=0;emit();}
  }
  return{camera,update,setCurve,interact,charge,leaveBasketball,startBasketball,
   setActive(value:boolean){active=value;clearInput();if(!value)endBasketball();markerGroup.visible=value;if(value){updateCamera(0,true);canvas.focus({preventScroll:true});}emit();},
