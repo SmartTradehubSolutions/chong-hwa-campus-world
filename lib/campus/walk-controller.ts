@@ -19,6 +19,17 @@ export function createWalk(scene:T.Scene,canvas:HTMLCanvasElement,callbacks:{onS
  const markerGroup=new T.Group();group.add(markerGroup);
  const markerMats:T.MeshBasicMaterial[]=[];
  const markers=entrances.map(e=>{const m=new T.MeshBasicMaterial({color:e.id==='court'?'#d57632':'#c38a3e',transparent:true,opacity:.85,side:T.DoubleSide});markerMats.push(m);const ring=new T.Mesh(new T.RingGeometry(.7,1.05,32),m);ring.rotation.x=-Math.PI/2;ring.position.set(e.x,.31,e.z);markerGroup.add(ring);return{ring,e};});
+ const questMarker=new T.Group();
+ const questGold=new T.MeshBasicMaterial({color:'#f6cd6a',side:T.DoubleSide});
+ const questRing=new T.Mesh(new T.RingGeometry(1.31,1.48,32),questGold);
+ questRing.rotation.x=-Math.PI/2;
+ const questPin=new T.Mesh(new T.OctahedronGeometry(.42),questGold);
+ questPin.position.y=2.8;
+ questPin.scale.y=1.5;
+ questMarker.add(questRing,questPin);
+ questMarker.visible=false;
+ markerGroup.add(questMarker);
+
  const npcs=Array.from({length:30},(_,i)=>{
   let p={x:36,z:73};for(let n=0;n<100;n++){const x=-90+((i*47+n*29)%179),z=-83+((i*31+n*37)%164);if(isFree({x,z},obstacles)){p={x,z};break;}}
   const actor=createPerson(i%8===0?'teacher':i%2?'girl':'boy',i%8===0?Math.floor(i/8):i,crest),wrapper=new T.Group();wrapper.add(actor.root);group.add(wrapper);
@@ -91,6 +102,11 @@ export function createWalk(scene:T.Scene,canvas:HTMLCanvasElement,callbacks:{onS
  }
  return{camera,update,setCurve,interact,charge,leaveBasketball,startBasketball,
   setActive(value:boolean){active=value;clearInput();if(!value)leaveBasketball();markerGroup.visible=value;if(value){updateCamera(0,true);canvas.focus({preventScroll:true});}emit();},
+  setQuestTarget(id?:string){
+   const target=entrances.find(entrance=>entrance.id===id);
+   questMarker.visible=!!target;
+   if(target)questMarker.position.set(target.x,.33,target.z);
+  },
   setPaused(value:boolean){paused=value;if(value)clearInput();else if(active)canvas.focus({preventScroll:true});},
   setAvatar(kind:'boy'|'girl'){const next=createPerson(kind,kind==='girl'?1:0,crest);next.root.position.copy(person.root.position);next.root.rotation.copy(person.root.rotation);group.remove(person.root);person.root.traverse(o=>{if(o instanceof T.Mesh){if(o.geometry.type!=='BoxGeometry')o.geometry.dispose();if((o.material as T.Material).type==='MeshBasicMaterial')(o.material as T.Material).dispose();}});person=next;group.add(person.root);if(active&&!paused)canvas.focus({preventScroll:true});},
   input(x:number,y:number){touch.x=x;touch.y=y;},aim(delta:number){game.aim=T.MathUtils.clamp(game.aim+delta,-.32,.32);if(active&&!paused)canvas.focus({preventScroll:true});emit();},

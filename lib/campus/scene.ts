@@ -6,51 +6,62 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mapPoint, surfaceNormal } from '../world-math.mjs';
 import { places, featuredIds, type ViewMode } from './data';
 import { building, box, tree, court, material } from './primitives';
-import {createWorldLayout,resolvePose,type WorldPose} from './world-layout.mjs';
-import {createWorldContext} from './world-context';
+import {WORLD_RADIUS,createWorldLayout,resolvePose,type WorldPose} from './world-layout.mjs';
+import {createWorldContext,createWorldTerrain} from './world-context';
 import {createWalk,type WalkState} from './walk-controller';
 import {addBuildingSigns} from './signage';
 import {batchMeshes} from './batch-meshes';
 
 type Options={onSelect:(id:string)=>void;onReady:()=>void;onError:(message:string)=>void;onWalkState:(state:WalkState)=>void;onWalkInteract:(id:string)=>void};
 type Anchor={root:T.Group;x:number;z:number;yaw:number};
+const walkSky='#dbeaf0';
 export function createCampus(host:HTMLDivElement,options:Options){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
+ const compact=host.clientWidth<700;
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio,compact?1.35:1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  configureTextures(renderer.capabilities.getMaxAnisotropy());
  renderer.domElement.setAttribute('aria-label','Interactive Chong Hwa campus. Drag to orbit, scroll to zoom. Use the place directory to select a building.');
  renderer.domElement.setAttribute('role','img');renderer.domElement.tabIndex=0;host.appendChild(renderer.domElement);
  const scene=new T.Scene();
- const pmrem=new T.PMREMGenerator(renderer),room=new RoomEnvironment(),environment=pmrem.fromScene(room,.04);scene.environment=environment.texture;scene.environmentIntensity=.35;room.dispose();pmrem.dispose();
+ const pmrem=new T.PMREMGenerator(renderer),room=new RoomEnvironment(),environment=pmrem.fromScene(room,.04);scene.environment=environment.texture;scene.environmentIntensity=.27;room.dispose();pmrem.dispose();
  const camera=new T.OrthographicCamera(-150,150,150,-150,.1,1400);
  const controls=new OrbitControls(camera,renderer.domElement);
  controls.enableDamping=true;controls.dampingFactor=.075;controls.minZoom=.55;controls.maxZoom=3.5;controls.maxPolarAngle=Math.PI-.01;controls.minPolarAngle=.01;controls.screenSpacePanning=true;controls.rotateSpeed=.6;controls.autoRotateSpeed=.35;controls.zoomSpeed=.75;
  controls.mouseButtons={LEFT:T.MOUSE.ROTATE,MIDDLE:T.MOUSE.DOLLY,RIGHT:T.MOUSE.PAN};
- const hemi=new T.HemisphereLight('#dcecf5','#7c786a',1.35);scene.add(hemi);
- const sun=new T.DirectionalLight('#fff1df',2.6);sun.position.set(-100,190,100);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-160,right:160,top:160,bottom:-160,near:10,far:500});sun.shadow.bias=-.0006;sun.shadow.normalBias=.09;scene.add(sun);
- const fill=new T.DirectionalLight('#d5e7ec',.55);fill.position.set(100,30,-80);scene.add(fill);
- const globe=new T.Mesh(new T.SphereGeometry(109.6,72,48),material('#99b88b'));globe.geometry.attributes.uv.array.forEach((_,i)=>{globe.geometry.attributes.uv.array[i]*=i%2?345:690;});globe.geometry.attributes.uv.needsUpdate=true;globe.position.y=-110;globe.material.transparent=true;globe.receiveShadow=true;scene.add(globe);
+ const hemi=new T.HemisphereLight('#e2f3ff','#a4987d',1.55);scene.add(hemi);
+ const sun=new T.DirectionalLight('#fff2dc',2.55);sun.position.set(-125,210,125);sun.castShadow=true;sun.shadow.mapSize.setScalar(compact?1024:2048);Object.assign(sun.shadow.camera,{left:-160,right:160,top:160,bottom:-160,near:10,far:500});sun.shadow.bias=-.00045;sun.shadow.normalBias=.12;sun.shadow.radius=2;scene.add(sun);
+ const fill=new T.DirectionalLight('#c8dfeb',.42);fill.position.set(100,45,-80);scene.add(fill);
+ const globe=createWorldTerrain();scene.add(globe);
  const worldLayout=createWorldLayout(places),worldContext=createWorldContext(worldLayout,places);scene.add(worldContext.group);
- scene.add(new T.AmbientLight('#e7e9e0',.18));
  const walk=createWalk(scene,renderer.domElement,{onState:options.onWalkState,onInteract:options.onWalkInteract});
  const signTextures:T.Texture[]=[];const schoolCrest=new T.TextureLoader().load('/branding/chkl-official-crest.png');schoolCrest.colorSpace=T.SRGBColorSpace;
  const anchors:Anchor[]=[]; const pickables:T.Object3D[]=[];
  const campusMaterials:T.MeshStandardMaterial[]=[];
  const add=(root:T.Group,x:number,z:number,yaw=0)=>{anchors.push({root,x,z,yaw});scene.add(root);return root;};
  const morphSurfaces:{mesh:T.Mesh;original:Float32Array}[]=[];
- function surface(w:number,d:number,x:number,z:number,color:string,raise=.04){
+ function surface(w:number,d:number,x:number,z:number,color:string,raise=.04,tint?:string){
   const geom=new T.PlaneGeometry(w,d,Math.max(1,Math.ceil(w/3)),Math.max(1,Math.ceil(d/3)));geom.rotateX(-Math.PI/2);geom.translate(x,raise,z);metricUV(geom);
   const groundMaterial=material(color).clone();groundMaterial.transparent=true;campusMaterials.push(groundMaterial);
+  if(tint)groundMaterial.color.set(tint);
   const mesh=new T.Mesh(geom,groundMaterial);mesh.receiveShadow=true;scene.add(mesh);morphSurfaces.push({mesh,original:new Float32Array(geom.attributes.position.array as Float32Array)});return mesh;
  }
- surface(190,172,0,0,'#bac7a8',.01);
- surface(174,150,0,0,'#d8d4bf',.07);
- surface(188,9,0,79,'#8f9c96',.12);surface(9,157,-87,-3,'#8f9c96',.12);surface(9,149,88,0,'#8f9c96',.12);surface(181,7,0,-79,'#8f9c96',.12);
- surface(154,3,0,70,'#f0e8d6',.15);surface(4,125,-77,2,'#eee5d0',.15);surface(126,4,-8,-34,'#eee5d0',.15);
+ const foundation=new T.Group();
+ box(foundation,0,-1.83,0,198,3.6,180,'#677765').castShadow=false;
+ box(foundation,0,-.26,0,198.4,.5,180.4,'#899775').castShadow=false;
+ add(foundation,0,0);
+ surface(198,180,0,0,'#bac7a8',.01,'#9abd8d');
+ surface(174,150,0,0,'#d8d4bf',.07,'#e1ded2');
+ surface(188,9,0,79,'#8f9c96',.12,'#c3cdc7');surface(9,157,-87,-3,'#8f9c96',.12,'#c3cdc7');surface(9,149,88,0,'#8f9c96',.12,'#c3cdc7');surface(181,7,0,-79,'#8f9c96',.12,'#c3cdc7');
+ surface(154,3,0,70,'#f0e8d6',.15,'#f3ead9');surface(4,125,-77,2,'#eee5d0',.15,'#f3ead9');surface(126,4,-8,-34,'#eee5d0',.15,'#f3ead9');
  for(let x=-85;x<=83;x+=10)surface(4,.32,x,79,'#e8e9d9',.18);
  for(let z=-70;z<=65;z+=10){surface(.32,4,-87,z,'#e8e9d9',.18);surface(.32,4,88,z,'#e8e9d9',.18);}
- surface(42,53,3,18,'#dedac9',.16);
- surface(26,36,-58,22,'#e7e0c9',.15);
+ surface(42,53,3,18,'#dedac9',.16,'#f5e4cb');
+ surface(26,36,-58,22,'#e7e0c9',.15,'#e4dfd0');
+ // Planting stays flush with the ground and clear of the entrance and court.
+ for(const [width,depth,x,z] of [[5,15,-18,7],[5,16,-18,28],[5,13,24,27],[21,4,62,64],[13,4,-61,65]]){
+  surface(width+.6,depth+.6,x,z,'#a6ad94',.185);
+  surface(width,depth,x,z,'#bac7a8',.195,'#88b27c');
+ }
  add(court(),-58,24);
  for(let i=0;i<7;i++)surface(1,6,32+i*1.7,78,'#f3ead8',.22);
  const plaza=new T.Group();
@@ -63,10 +74,6 @@ export function createCampus(host:HTMLDivElement,options:Options){
  for(let z=-68;z<=58;z+=12){treeCoords.push([-94,z],[96,z]);}
  treeCoords.push([-69,-20],[-69,-8],[-17,2],[-17,12],[-17,23],[-16,36],[23,8],[24,27],[18,33],[-50,47],[-49,-38],[-73,-52],[67,54],[69,63],[50,63],[-4,37],[-65,65]);
  treeCoords.forEach(([x,z],i)=>add(tree(i),x,z));
- // Low contextual blocks stay outside the school boundary.
- for(const [i,x,z,w,d] of [[0,-65,103,19,10],[1,-34,108,17,12],[2,64,104,20,11],[3,104,48,14,19],[4,-106,-15,12,20]]){
-  const g=new T.Group();box(g,0,2.4,0,w,4.8,d,'#b1b8a5');box(g,0,5,0,w+1,.6,d+1,'#a6b29e');add(g,x,z);
- }
  const campusClones=new Map<T.Material,T.MeshStandardMaterial>();
  for(const a of anchors)if(!a.root.userData.placeId)a.root.traverse(o=>{if(o instanceof T.Mesh){const original=o.material as T.MeshStandardMaterial;if(!campusClones.has(original)){const clone=original.clone();clone.transparent=true;campusClones.set(original,clone);campusMaterials.push(clone);}o.material=campusClones.get(original)!;}});
  const labels=document.createElement('div');labels.className='map-label-layer';host.appendChild(labels);
@@ -96,7 +103,7 @@ export function createCampus(host:HTMLDivElement,options:Options){
    for(let i=0;i<attr.count;i++){const x=original[i*3],y=original[i*3+1],z=original[i*3+2],p=mapPoint(x,z,curve),n=surfaceNormal(x,z,curve);attr.setXYZ(i,p.x+n.x*y,p.y+n.y*y,p.z+n.z*y);}
    attr.needsUpdate=true;geom.computeVertexNormals();geom.computeBoundingSphere();
   }
-  const bodyScale=curve**3;globe.visible=curve>.025;globe.material.opacity=T.MathUtils.smoothstep(curve,.15,.7);globe.scale.setScalar(bodyScale);globe.position.y=-110*bodyScale;worldContext.setCurve(curve);
+  const bodyScale=curve**3;globe.visible=curve>.025;globe.material.opacity=T.MathUtils.smoothstep(curve,.15,.7);globe.scale.setScalar(bodyScale);globe.position.y=-WORLD_RADIUS*bodyScale;worldContext.setCurve(curve);
   if(selected)updateHighlight();if(mode==='walk')highlight.visible=false;
  }
  function updateHighlight(){
@@ -104,18 +111,20 @@ export function createCampus(host:HTMLDivElement,options:Options){
   const p=places.find(p=>p.id===selected);if(!p){highlight.visible=false;return;}
   resolvePose(worldLayout.get(p.id)!,curve,pose);highlight.position.copy(pose.position).addScaledVector(pose.normal,.5);normal.copy(pose.normal);q.setFromUnitVectors(new T.Vector3(0,0,1),normal);highlight.quaternion.copy(q);highlight.scale.set(Math.max(p.w,p.d)*.65,Math.max(p.w,p.d)*.65,1);highlight.visible=true;
  }
- function targetFor(m:ViewMode){return new T.Vector3(0,m==='world'?-110:0,0);}
- function positionFor(m:ViewMode,target:T.Vector3){return m==='plan'?target.clone().add(new T.Vector3(0,330,3.301)):target.clone().add(m==='world'?new T.Vector3(150,220,270):new T.Vector3(145,175,230));}
+ function targetFor(m:ViewMode){return new T.Vector3(0,m==='world'?-WORLD_RADIUS:0,0);}
+ function positionFor(m:ViewMode,target:T.Vector3){return m==='plan'?target.clone().add(new T.Vector3(0,330,3.301)):target.clone().add(m==='world'?new T.Vector3(100,305,185):new T.Vector3(140,190,238));}
  function resize(){
-  const w=host.clientWidth,h=host.clientHeight,aspect=w/h,extent=210+115*curve;
-  const view=Math.max(extent,(215+90*curve)/aspect);
+  const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
+  const aspect=w/h,portrait=w<=700&&aspect<.8;
+  const extent=233+92*curve,minWidth=portrait?271+44*curve:245+60*curve;
+  const view=Math.max(extent,minWidth/aspect);
   camera.left=-view*aspect/2;camera.right=view*aspect/2;camera.top=view/2;camera.bottom=-view/2;
-  camera.setViewOffset(w,h,w>900?-95:0,0,w,h);camera.updateProjectionMatrix();walk.camera.aspect=aspect;walk.camera.updateProjectionMatrix();if(renderer.domElement.clientWidth!==w||renderer.domElement.clientHeight!==h)renderer.setSize(w,h);
+  camera.setViewOffset(w,h,w>900?-Math.min(w*.06,95):0,portrait?-Math.min(h*.045,38):0,w,h);camera.updateProjectionMatrix();walk.camera.aspect=aspect;walk.camera.updateProjectionMatrix();if(renderer.domElement.clientWidth!==w||renderer.domElement.clientHeight!==h)renderer.setSize(w,h);
  }
  const observer=new ResizeObserver(resize);observer.observe(host);
  camera.position.copy(positionFor('world',targetFor('world')));controls.target.copy(targetFor('world'));controls.update();morph(1);resize();
  function setMode(next:ViewMode){
-  walk.setActive(false);mode=next;scene.background=next==='walk'?new T.Color('#cbdce3'):null;scene.fog=next==='walk'?new T.Fog('#cbdce3',150,430):null;focusTransition=null;pendingFocus=null;controls.autoRotate=false;controls.enabled=false;auto=false;
+  walk.setActive(false);mode=next;scene.background=next==='walk'?new T.Color(walkSky):null;scene.fog=next==='walk'?new T.Fog(walkSky,55,210):null;focusTransition=null;pendingFocus=null;controls.autoRotate=false;controls.enabled=false;auto=false;
   controls.maxPolarAngle=next==='world'?Math.PI-.01:Math.PI*.48;
   const target=targetFor(next);
   transition={start:performance.now(),from:curve,to:next==='world'?1:0,fromPos:camera.position.clone(),toPos:positionFor(next,target),fromTarget:controls.target.clone(),toTarget:target,fromZoom:camera.zoom,toZoom:1};
@@ -162,5 +171,5 @@ export function createCampus(host:HTMLDivElement,options:Options){
   renderer.render(scene,mode==='walk'&&!transition?walk.camera:camera);
  }
  raf=requestAnimationFrame(animate);options.onReady();
- return{walk,setOverlayPaused(value:boolean){overlayPaused=value;},setMode,setSelected(id:string|null){selected=id;updateHighlight();if(id)focusPlace(id);markerEntries.forEach(({p,element})=>element.setAttribute('aria-pressed',String(id===p.id)));},setLabels(value:boolean){showLabels=value;},zoom,reset(){if(mode==='walk')walk.reset();else setMode(mode);},setOrbit(value:boolean){auto=value;controls.autoRotate=value&&!reduced&&mode!=='plan'&&mode!=='walk';},dispose(){disposed=true;cancelAnimationFrame(raf);observer.disconnect();controls.dispose();walk.dispose();schoolCrest.dispose();signTextures.forEach(t=>t.dispose());worldContext.dispose();campusMaterials.forEach(m=>m.dispose());highlight.material.dispose();scene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){o.geometry.dispose();if(o.material instanceof T.MeshBasicMaterial)o.material.dispose();}});environment.dispose();disposeShared();renderer.dispose();renderer.domElement.remove();labels.remove();}};
+ return{walk,setOverlayPaused(value:boolean){overlayPaused=value;},setMode,setSelected(id:string|null){selected=id;updateHighlight();if(id)focusPlace(id);markerEntries.forEach(({p,element})=>element.setAttribute('aria-pressed',String(id===p.id)));},setLabels(value:boolean){showLabels=value;},zoom,reset(){if(mode==='walk')walk.reset();else setMode(mode);},setOrbit(value:boolean){auto=value;controls.autoRotate=value&&!reduced&&mode!=='plan'&&mode!=='walk';},dispose(){disposed=true;cancelAnimationFrame(raf);observer.disconnect();controls.dispose();walk.dispose();schoolCrest.dispose();signTextures.forEach(t=>t.dispose());worldContext.dispose();globe.material.dispose();campusMaterials.forEach(m=>m.dispose());highlight.material.dispose();scene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){o.geometry.dispose();if(o.material instanceof T.MeshBasicMaterial)o.material.dispose();}});environment.dispose();disposeShared();renderer.dispose();renderer.domElement.remove();labels.remove();}};
 }

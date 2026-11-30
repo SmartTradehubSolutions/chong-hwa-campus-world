@@ -57,3 +57,171 @@
 .visit-photo-note{font-size:11px;line-height:1.45;padding:0 22px 12px;color:#586b5c;flex-shrink:0}
 .visit-unavailable{padding:20px 22px;color:#586b5c;line-height:1.6}.visit-unavailable p+p{margin-top:12px}
 @media(max-width:640px){.visit-viewer-dialog{width:100vw!important;height:100dvh!important;border-radius:0!important}.visit-heading{padding:15px 42px 12px 16px}.visit-heading [data-slot=dialog-title]{font-size:16px}.visit-heading [data-slot=dialog-description]{font-size:11px}.visit-footer{padding:12px 16px}.visit-choice-dialog{max-height:92dvh!important;overflow-y:auto!important}.visit-photo-picker{padding:9px 16px;display:block}.visit-photo-picker label{display:block;margin-bottom:4px}.visit-photo-picker select{width:100%;max-width:100%}.visit-photo-note{padding:0 16px 10px;font-size:10px}}
+
+
+/* Open Day */
+.quest-primary,.quest-secondary,.quest-guide {
+  display:inline-flex;
+  min-height:42px;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  border-radius:6px;
+  padding:9px 14px;
+  font-size:13px;
+  font-weight:700;
+}
+
+.quest-primary { background:#234536; color:#fff9e7; }
+.quest-primary:hover:not(:disabled) { background:#315b46; }
+.quest-secondary { border:1px solid #d5d9c8; color:#234536; background:#f8f7ed; }
+.quest-secondary:hover,.quest-guide:hover { background:#eaeedf; }
+
+.map-intro {
+  width:min(338px,34vw);
+  padding:22px 23px;
+  border:1px solid #d3ddcd;
+  border-radius:9px;
+  background:#f9f8ee;
+  box-shadow:0 4px 10px #25473513;
+}
+
+.map-intro .location-line { color:#556d60; font-size:11px; letter-spacing:0.02em; }
+.map-intro h1 { margin:13px 0 10px; color:#213e32; font-size:clamp(28px,3vw,42px); font-weight:750; line-height:1.01; }
+.map-intro p { max-width:29ch; color:#465e51; }
+.map-intro .quest-home-play { width:100%; justify-content:flex-start; margin-top:18px; font-size:14px; }
+.quest-home-play svg:last-child { margin-left:auto; }
+.campus-quick-actions { display:flex; gap:14px; margin-top:11px; }
+.campus-quick-actions .directory-trigger,.campus-quick-actions .start-walking {
+  display:inline-flex;
+  min-height:36px;
+  align-items:center;
+  gap:6px;
+  margin:0;
+  padding:6px 0;
+  background:transparent;
+  box-shadow:none;
+  color:#385648;
+  font-size:12px;
+  font-weight:650;
+}
+.campus-quick-actions button:hover { color:#213e32; text-decoration:underline; }
+.directory-panel { top:clamp(164px,21vh,215px); max-height:calc(100dvh - 342px); }
+.walk-open-day { font-size:12px; }
+
+.quest-tracker {
+  position:absolute;
+  z-index:21;
+  top:166px;
+  left:30px;
+  width:min(308px,calc(100vw - 220px));
+  overflow:hidden;
+  border:1px solid #cbd4c4;
+  border-radius:7px;
+  background:#f9f8ee;
+  box-shadow:0 3px 10px #263d3020;
+  color:#213e32;
+}
+.quest-tracker-passport {
+  display:flex;
+  width:100%;
+  min-height:43px;
+  align-items:center;
+  gap:8px;
+  padding:8px 13px;
+  background:#234536;
+  color:#fff9e7;
+  font-size:13px;
+  text-align:left;
+}
+.quest-tracker-passport:hover { background:#315b46; }
+.quest-tracker-passport:focus-visible { outline-offset:-4px; }
+.quest-tracker-passport>span { margin-left:auto; font-size:11px; color:#f4e1a8; white-space:nowrap; }
+.quest-tracker-body { padding:11px 12px; }
+.quest-tracker-body p { margin:0; line-height:1.45; font-size:13px; }
+.quest-tracker-body p strong,.quest-tracker-body p span { display:block; }
+.quest-tracker-body p span { margin-top:3px; color:#486054; }
+.quest-guide {
+  min-height:36px;
+  margin-top:7px;
+  padding:3px 8px;
+  border:1px solid #ccd5c5;
+  background:#f1f3e7;
+  color:#254838;
+  font-size:12px;
+}
+.walk-interaction>button.quest-nearby { background:#ffefc4; border-color:#a97120; }
+
+.quest-passport-dialog,.quest-challenge-dialog {
+  width:min(780px,calc(100vw - 32px))!important;
+  max-width:none!important;
+  max-height:calc(100dvh - 32px);
+  overflow:auto;
+  gap:0!important;
+  padding:0!important;
+  border:1px solid #d6decd;
+  background:#f9f8ee!important;
+  color:#213e32;
+}
+.quest-passport-dialog { width:min(520px,calc(100vw - 32px))!important; }
+.quest-challenge-dialog { padding:24px!important; }
+.quest-passport-dialog [data-slot=dialog-close] { background:#f9f8ee; color:#213e32; }
+.quest-passport-hero { height:148px; background:#dce6cf; overflow:hidden; }
+.quest-passport-hero img { display:block; width:100%; height:100%; object-fit:cover; object-position:50% 56%; }
+.quest-passport-content { padding:22px 24px; }
+.quest-passport-content [data-slot=dialog-title] { font-size:25px; font-weight:750; }
+.quest-passport-content [data-slot=dialog-description] { margin-top:7px; color:#486054; line-height:1.5; }
+.quest-route { list-style:none; padding:0; margin:17px 0; border-top:1px solid #d8dfcd; }
+.quest-route li {
+  display:grid;
+  grid-template-columns:47px minmax(0,1fr) 34px;
+  align-items:center;
+  gap:12px;
+  padding:9px 0;
+  border-bottom:1px solid #d8dfcd;
+}
+.quest-route li img { width:47px; height:39px; object-fit:cover; border-radius:4px; }
+.quest-route li strong,.quest-route li div span { display:block; }
+.quest-route li div span { color:#53685a; font-size:12px; }
+.quest-route-mark { display:grid; place-items:center; width:29px; height:29px; border:1px solid #d6decb; border-radius:5px; font-size:11px; font-weight:700; }
+.quest-route li[aria-current=step] .quest-route-mark { color:#684310; border-color:#dbbd6a; background:#faeec8; }
+.quest-stop-stamped .quest-route-mark { color:#254838; background:#dce9d9; }
+.quest-passport-actions { display:flex; flex-wrap:wrap; gap:8px; }
+@media(max-width:900px) {
+  .quest-tracker { left:24px; }
+}
+@media(max-width:700px) {
+  .map-intro { width:215px; top:133px; padding:11px 13px 8px; }
+  .map-intro .location-line { font-size:9px; }
+  .map-intro h1 { font-size:27px; margin:9px 0 8px; }
+  .map-intro .quest-home-play { min-height:39px; margin-top:4px; font-size:12px; padding:6px 9px; }
+  .map-intro .quest-home-play svg { width:16px; }
+  .campus-quick-actions { gap:10px; margin-top:4px; }
+  .campus-quick-actions .directory-trigger,.campus-quick-actions .start-walking { font-size:11px; min-height:33px; }
+  .directory-panel { top:133px; max-height:calc(100dvh - 320px); }
+  .quest-tracker { left:16px; top:196px; width:min(278px,calc(100vw - 131px)); }
+  .quest-tracker-body p { font-size:11px; }
+  .quest-tracker-passport { min-height:36px; padding:7px 9px; }
+  .quest-tracker-passport>span { font-size:10px; }
+  .quest-tracker-body { padding:8px 9px; }
+  .quest-challenge-dialog { padding:15px!important; }
+  .quest-passport-content { padding:16px; }
+  .quest-passport-hero { height:114px; }
+  .quest-passport-content [data-slot=dialog-title] { font-size:23px; }
+}
+@media(max-width:370px) {
+  .view-tabs [data-slot=tabs-trigger] { padding-inline:6px; font-size:11px; gap:4px; }
+  .walk-toolbar { flex-wrap:wrap; }
+  .walk-open-day { padding-inline:7px; }
+}
+
+.walk-touch-copy { display:none; }
+@media (pointer:coarse) {
+  .walk-keyboard-copy,.game-keys { display:none; }
+  .walk-touch-copy { display:inline; }
+}
+
+@media(max-width:700px) {
+  .mode-plan .map-marker.compact:not(.selected) b { display:none; }
+}
+.mode-walk .school-brand { padding:5px 7px; border-radius:5px; background:#f9f8eeed; }

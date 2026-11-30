@@ -14,6 +14,7 @@ Walk around a playful 3D interpretation of **Chong Hwa Independent High School, 
 
 - **Explore textured architecture:** photographic brick, concrete, roof, bark, paving and road materials, finer window details, branching trees with individual leaves and natural daylight. These are representative materials on an illustrative reconstruction.
 - **Explore three map views:** rotate a world with landmarks spread around the globe, view the 3D campus, or flatten it into a plan.
+- **Play Open Day:** follow a three-stop quest through Kong Chen Hall, the library and the canteen. Earn a stamp for each solved challenge, get a hint when stuck, and resume on the same browser. Completing the route unlocks a bonus basketball round.
 - **Walk as a student:** choose a boy or girl character, pass uniformed student characters and occasional teachers, and explore in third person.
 - **Discover the school:** press **E** at an entrance to open its original school panorama. Look around and use the image picker to choose another photographed location in the same building. The sports arena displays an ordinary official photograph; buildings without a verified panorama show their information.
 - **Fill your campus passport:** visit 15 stops, including the basketball court. Progress lasts for the current page session.
@@ -56,6 +57,7 @@ Release validation covers automated geometry and behavior tests, TypeScript chec
 | --- | --- |
 | Map exploration | Drag to orbit, scroll to zoom, and use the on-screen camera controls |
 | Walking | **WASD** or **arrow keys**; hold **Shift** to run; drag to look |
+| Play Open Day | Select **Play Open Day** and follow the clues. Press **E** or tap the interaction button at each quest stop. |
 | Visit a building | Walk to a gold entrance ring, then press **E** or tap to open its panorama, photograph or information |
 | Touch walking | Use the on-screen directional pad and interaction buttons |
 | Panorama | Drag to look around and scroll to zoom; use the image picker to change viewpoints; keyboard controls are also supported |
