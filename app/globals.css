@@ -226,11 +226,19 @@
 }
 .mode-walk .school-brand { padding:5px 7px; border-radius:5px; background:#f9f8eeed; }
 @media (orientation:landscape) and (max-height:500px) {
-  .mode-walk .topbar { top:12px; left:16px; right:16px; }
-  .mode-walk .school-logo { width:106px; }
-  .mode-walk .view-tabs { top:0; }
-  .mode-walk .view-tabs [data-slot=tabs-trigger] { padding-inline:8px; font-size:11px; gap:4px; }
-  .mode-walk .about-button span { display:none; }
+  .topbar { top:12px; left:16px; right:16px; }
+  .school-logo { width:106px; }
+  .view-tabs { top:0; }
+  .view-tabs [data-slot=tabs-trigger] { padding-inline:8px; font-size:11px; gap:4px; }
+  .about-button span { display:none; }
+  .map-intro { top:69px; left:16px; width:min(245px,42vw); padding:12px; }
+  .map-intro h1 { font-size:26px; }
+  .map-intro p { font-size:12px; line-height:1.35; }
+  .map-intro .quest-home-play { margin-top:10px; }
+  .landmark-strip { display:none; }
+  .map-tools { top:auto; bottom:54px; transform:none; }
+  .display-tools { right:72px; bottom:54px; }
+  .directory-panel { top:70px; max-height:calc(100dvh - 130px); }
   .walk-toolbar { top:64px; left:16px; right:auto; gap:8px; }
   .walk-minimap { top:64px; right:16px; width:96px; }
   .quest-tracker { top:116px; left:16px; width:min(244px,37vw); }
