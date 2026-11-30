@@ -225,3 +225,21 @@
   .mode-plan .map-marker.compact:not(.selected) b { display:none; }
 }
 .mode-walk .school-brand { padding:5px 7px; border-radius:5px; background:#f9f8eeed; }
+@media (orientation:landscape) and (max-height:500px) {
+  .mode-walk .topbar { top:12px; left:16px; right:16px; }
+  .mode-walk .school-logo { width:106px; }
+  .mode-walk .view-tabs { top:0; }
+  .mode-walk .view-tabs [data-slot=tabs-trigger] { padding-inline:8px; font-size:11px; gap:4px; }
+  .mode-walk .about-button span { display:none; }
+  .walk-toolbar { top:64px; left:16px; right:auto; gap:8px; }
+  .walk-minimap { top:64px; right:16px; width:96px; }
+  .quest-tracker { top:116px; left:16px; width:min(244px,37vw); }
+  .quest-tracker-body p { font-size:11px; }
+  .walk-instructions { display:none; }
+  .walk-dpad { left:auto; right:16px; bottom:51px; width:114px; height:114px; pointer-events:none; }
+  .walk-dpad button { pointer-events:auto; }
+  .walk-interaction { left:auto; right:144px; bottom:53px; transform:none; max-width:calc(63vw - 162px); }
+  .walk-interaction>button { min-width:0; gap:8px; padding:8px 10px; }
+  .walk-interaction strong,.walk-interaction>span { font-size:12px; }
+  .walk-interaction button>span>span { font-size:11px; }
+}
