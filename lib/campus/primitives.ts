@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type {Place} from './data';
+import {createBianXingHu} from './pond';
 import {surfaceMaterial,metricUV,disposeMaterials} from './materials';
 export const material=surfaceMaterial;
 const boxGeometries=new Map<string,T.BufferGeometry>();
@@ -51,7 +52,7 @@ function oval(rx:number,rz:number,y:number,color:string,inner=0){
 }
 export function building(p:Place){
  const g=new T.Group();g.userData.placeId=p.id;
- if(p.shape==='pond'){g.add(oval(8,5.5,.35,'#dbc66a'));g.add(oval(6.8,4.3,.48,'#79a697'));box(g,0,.8,0,1,.4,12,'#cbb690');return g;}
+ if(p.shape==='pond'){g.add(createBianXingHu());return g;}
  if(p.shape==='gate'){
   for(const x of [-6,6]){box(g,x,1.8,0,1.1,3.6,1.5,'#a46c54');box(g,x,3.65,0,1.4,.22,1.8,'#dddcd2');}
   // Retracted folding gates leave the centre open to walking students.

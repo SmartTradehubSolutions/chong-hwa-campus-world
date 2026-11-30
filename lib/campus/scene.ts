@@ -11,6 +11,7 @@ import {createWorldContext,createWorldTerrain} from './world-context';
 import {createWalk,type WalkState} from './walk-controller';
 import {addBuildingSigns} from './signage';
 import {batchMeshes} from './batch-meshes';
+import {disposePondWater,setPondWaterConditions} from './pond-water';
 
 type Options={onSelect:(id:string)=>void;onReady:()=>void;onError:(message:string)=>void;onWalkState:(state:WalkState)=>void;onWalkInteract:(id:string)=>void};
 type Anchor={root:T.Group;x:number;z:number;yaw:number};
@@ -67,7 +68,18 @@ export function createCampus(host:HTMLDivElement,options:Options){
  const plaza=new T.Group();
  for(let i=0;i<3;i++)box(plaza,0,.2+i*.24,0,18-i*1.5,.3,10-i*1.2,'#cfc2a8');
  add(plaza,6,32);
- for(const p of places){const root=add(building(p),p.x,p.z);batchMeshes(root);pickables.push(root);signTextures.push(...addBuildingSigns(root,p,schoolCrest));}
+ let pondWater:T.Mesh|undefined;
+ for(const p of places){
+  const root=add(building(p),p.x,p.z);
+  batchMeshes(root);
+  pickables.push(root);
+  signTextures.push(...addBuildingSigns(root,p,schoolCrest));
+  if(p.shape==='pond'){
+   const water=root.getObjectByName('Bian Xing Hu water');
+   if(water instanceof T.Mesh)pondWater=water;
+  }
+ }
+ const pondWaterPosition=new T.Vector3();
  // Trees follow the same ground mapping as the buildings.
  const treeCoords:[number,number][]=[];
  for(let x=-79;x<86;x+=10){treeCoords.push([x,87],[x,-87]);}
@@ -168,8 +180,14 @@ export function createCampus(host:HTMLDivElement,options:Options){
    const visible=mode!=='walk'&&showLabels&&relevant&&facing&&projected.z<1&&Math.abs(projected.x)<.96&&Math.abs(projected.y)<.88;
    element.hidden=!visible;if(visible){element.style.transform='translate('+((projected.x*.5+.5)*host.clientWidth)+'px,'+((-projected.y*.5+.5)*host.clientHeight)+'px) translate(-50%,-100%)';element.classList.toggle('selected',selected===p.id);element.classList.toggle('compact',mode==='plan');}
   }
-  renderer.render(scene,mode==='walk'&&!transition?walk.camera:camera);
+  const renderCamera=mode==='walk'&&!transition?walk.camera:camera;
+  if(pondWater){
+   pondWater.getWorldPosition(pondWaterPosition);
+   const nearPond=renderCamera.position.distanceToSquared(pondWaterPosition)<34**2;
+   setPondWaterConditions(pondWater,{seconds:now/1000,reflect:mode==='walk'&&!transition&&nearPond,reducedMotion:reduced||mode!=='walk'});
+  }
+  renderer.render(scene,renderCamera);
  }
  raf=requestAnimationFrame(animate);options.onReady();
- return{walk,setOverlayPaused(value:boolean){overlayPaused=value;},setMode,setSelected(id:string|null){selected=id;updateHighlight();if(id)focusPlace(id);markerEntries.forEach(({p,element})=>element.setAttribute('aria-pressed',String(id===p.id)));},setLabels(value:boolean){showLabels=value;},zoom,reset(){if(mode==='walk')walk.reset();else setMode(mode);},setOrbit(value:boolean){auto=value;controls.autoRotate=value&&!reduced&&mode!=='plan'&&mode!=='walk';},dispose(){disposed=true;cancelAnimationFrame(raf);observer.disconnect();controls.dispose();walk.dispose();schoolCrest.dispose();signTextures.forEach(t=>t.dispose());worldContext.dispose();globe.material.dispose();campusMaterials.forEach(m=>m.dispose());highlight.material.dispose();scene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){o.geometry.dispose();if(o.material instanceof T.MeshBasicMaterial)o.material.dispose();}});environment.dispose();disposeShared();renderer.dispose();renderer.domElement.remove();labels.remove();}};
+ return{walk,setOverlayPaused(value:boolean){overlayPaused=value;},setMode,setSelected(id:string|null){selected=id;updateHighlight();if(id)focusPlace(id);markerEntries.forEach(({p,element})=>element.setAttribute('aria-pressed',String(id===p.id)));},setLabels(value:boolean){showLabels=value;},zoom,reset(){if(mode==='walk')walk.reset();else setMode(mode);},setOrbit(value:boolean){auto=value;controls.autoRotate=value&&!reduced&&mode!=='plan'&&mode!=='walk';},dispose(){disposed=true;cancelAnimationFrame(raf);observer.disconnect();controls.dispose();walk.dispose();if(pondWater)disposePondWater(pondWater);schoolCrest.dispose();signTextures.forEach(t=>t.dispose());worldContext.dispose();globe.material.dispose();campusMaterials.forEach(m=>m.dispose());highlight.material.dispose();scene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){o.geometry.dispose();if(o.material instanceof T.MeshBasicMaterial)o.material.dispose();}});environment.dispose();disposeShared();renderer.dispose();renderer.domElement.remove();labels.remove();}};
 }

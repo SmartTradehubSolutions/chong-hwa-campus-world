@@ -4,7 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 export function batchMeshes(root:T.Group,recursive=true){
  root.updateMatrixWorld(true);
  const inverse=root.matrixWorld.clone().invert(),batches=new Map<T.Material,{parts:T.BufferGeometry[];objects:T.Mesh[]}>();
- const collect=(o:T.Object3D)=>{if(!(o instanceof T.Mesh)||o instanceof T.InstancedMesh||Array.isArray(o.material))return;
+ const collect=(o:T.Object3D)=>{if(!(o instanceof T.Mesh)||o instanceof T.InstancedMesh||o.userData.noBatch||Array.isArray(o.material))return;
   const geometry=o.geometry.clone();geometry.applyMatrix4(inverse.clone().multiply(o.matrixWorld));
   // Non-indexed geometry accepts roofs, boxes and circular details in one batch.
   const part=geometry.index?geometry.toNonIndexed():geometry;if(part!==geometry)geometry.dispose();

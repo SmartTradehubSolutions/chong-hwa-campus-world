@@ -18,3 +18,18 @@ import {batchMeshes} from '../lib/campus/batch-meshes.ts';
 test('static facade batching keeps landmark bounds and picking intact',()=>{
  const root=building(places.find(p=>p.id==='K'));root.updateMatrixWorld(true);const before=new T.Box3().setFromObject(root);let oldCount=0;root.traverse(o=>{if(o instanceof T.Mesh)oldCount++;});batchMeshes(root);root.updateMatrixWorld(true);const after=new T.Box3().setFromObject(root);let count=0;root.traverse(o=>{if(o instanceof T.Mesh)count++;});assert.ok(count<oldCount/2);assert.ok(before.min.distanceTo(after.min)<1e-4);assert.ok(before.max.distanceTo(after.max)<1e-4);const ray=new T.Raycaster(new T.Vector3(0,100,0),new T.Vector3(0,-1,0));assert.ok(ray.intersectObject(root,true).length>0);
 });
+test('Bian Xing Hu keeps recessed water and its sculpted rim when grouped for rendering',()=>{
+ const pond=building(places.find(place=>place.id==='pond'));
+ const water=pond.getObjectByName('Bian Xing Hu water');
+ const coping=pond.getObjectByName('Bian Xing Hu coping');
+ assert.ok(water instanceof T.Mesh);
+ assert.ok(coping instanceof T.Mesh);
+ const waterBounds=new T.Box3().setFromObject(water);
+ const edgeBounds=new T.Box3().setFromObject(coping);
+ assert.ok(waterBounds.max.y<edgeBounds.max.y);
+ assert.ok(waterBounds.min.x>edgeBounds.min.x&&waterBounds.max.x<edgeBounds.max.x);
+ const size=new T.Box3().setFromObject(pond).getSize(new T.Vector3());
+ assert.ok(size.x<=17&&size.z<=12,'pond geometry fits the walking obstacle');
+ batchMeshes(pond);
+ assert.equal(pond.getObjectByName('Bian Xing Hu water'),water);
+});
